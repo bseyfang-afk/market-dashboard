@@ -33,6 +33,9 @@ st.set_page_config(
 st.markdown(
     """
 <style>
+    .stApp {background:#050D1C;color:#F1F5F9;}
+    [data-testid="stSidebar"] {background:#071D40;}
+    .stApp h1,.stApp h2,.stApp h3,.stApp p,.stApp label,[data-testid="stMetricValue"] {color:#F1F5F9;}
     .metric-card {
         background-color: #141a24;
         border-radius: 8px 8px 0 0;
@@ -567,6 +570,63 @@ for label, sym, is_vix in indices_to_track:
   fmt = lambda x: f"{x:,.2f}" if np.isfinite(x) else "N/A"
   table_rows.append({"Index / Asset":label,"Ticker":sym,"Last Price":fmt(price),"Daily 21 EMA":fmt(d_ma),"Days vs EMA":f"{dr} ({abs(d_streak)}d)" if dc != "grey" and dr != "Equal" else dr,"Weekly 21 EMA":fmt(w_ma),"Weeks vs EMA":f"{wr} ({abs(w_streak)}w)" if wc != "grey" and wr != "Equal" else wr,"Daily signal":dc,"Weekly signal":wc,"Data date":date_label})
 
+# Signal-only export: draft until data rights and financial validation are cleared.
+from io import BytesIO
+from pathlib import Path
+from PIL import Image, ImageDraw, ImageFont, ImageOps
+import base64
+
+assets = Path(__file__).parent / "assets"
+def brand_font(size):
+  for p in (assets / "Inter-Regular.ttf", Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")):
+    if p.exists():
+      return ImageFont.truetype(str(p), size)
+  return ImageFont.load_default(size=size)
+
+def instagram_png(rows):
+  bg = assets / "AS_Trend_Monitor.webp"
+  im = ImageOps.fit(Image.open(bg).convert("RGB"), (1080,1350)) if bg.exists() else Image.new("RGB",(1080,1350),"#050D1C")
+  im = Image.blend(im, Image.new("RGB",im.size,"#050D1C"),0.60)
+  d = ImageDraw.Draw(im)
+  def txt(x,y,t,size=28,fill="#F1F5F9",anchor=None):
+    d.text((x,y),t,font=brand_font(size),fill=fill,anchor=anchor)
+  logo = assets / "AS_Logo.webp"
+  if logo.exists():
+    mark = Image.open(logo).convert("RGBA")
+    mark = mark.crop(mark.getbbox())
+    mark.thumbnail((180,100))
+    im.paste(mark,(54,40),mark)
+  else:
+    txt(54,45,"Arctic.Signals",38,"#22DFF5")
+  txt(54,155,"Market Trend Monitor",48)
+  dates = sorted(set(row[5] for row in rows if row[5] != "Unavailable"))
+  observation = " / ".join(dates) if len(dates)<=2 else dates[0]+" to "+dates[-1]
+  txt(54,218,"Data dates: "+(observation or "Unavailable"),24,"#9BB9D7")
+  for x,n,v,title in [(54,daily_above,daily_valid,"Daily participation"),(555,weekly_above,weekly_valid,"Weekly participation")]:
+    d.rounded_rectangle((x,270,x+471,390),radius=20,fill="#071D40",outline="#244467",width=2)
+    txt(x+22,285,title,25,"#9BB9D7")
+    txt(x+22,325,participation(n,v),38)
+  txt(60,420,"Instrument",25,"#9BB9D7")
+  txt(770,420,"21D EMA",25,"#9BB9D7", "mt")
+  txt(950,420,"21W EMA",25,"#9BB9D7", "mt")
+  for i,(label,dc,dr,wc,wr,date) in enumerate(rows):
+    y=458+i*57
+    d.rounded_rectangle((54,y,1026,y+50),radius=10,fill="#0D284A")
+    txt(70,y+25,label,27,anchor="lm")
+    for x,c,relation in [(770,dc,dr),(950,wc,wr)]:
+      d.ellipse((x-15,y+10,x+15,y+40),fill=colors[c])
+      txt(x,y+25,{"Above":"+","Below":"−","Equal":"=","Unavailable":"?"}[relation],20,"#050D1C","mm")
+  txt(54,1100,"Equities: green above EMA · red below · yellow equal",22)
+  txt(54,1132,"VIX: green / yellow below 20; light red / red at or above 20",21)
+  txt(54,1164,"VIX colors reflect EMA direction; grey = unavailable.",22)
+  txt(54,1196,"Yahoo Finance · delayed/provisional · partial weekly bar",21,"#9BB9D7")
+  txt(54,1228,f"Coverage D {daily_valid}/10 · W {weekly_valid}/10 · VIX excluded",22,"#9BB9D7")
+  txt(54,1270,"Less noise. More signal.",28,"#22DFF5")
+  txt(1026,1320,"DRAFT · NOT FOR PUBLICATION",19,"#FBBF24","ra")
+  out=BytesIO()
+  im.save(out,format="PNG")
+  return out.getvalue()
+
 st.subheader("Market Trend Monitor")
 st.caption("21-day / 21-week EMA · Yahoo Finance daily bars, potentially delayed or provisional. Weekly EMA includes the current partial week. VIX threshold: 20.")
 def participation(n, valid):
@@ -578,6 +638,14 @@ st.caption(f"Coverage: daily {daily_valid}/10 · weekly {weekly_valid}/10 · exc
 rows_html = "".join(f'<tr><td>{label}</td><td style="color:{colors[dc]}">● {dr}</td><td style="color:{colors[wc]}">● {wr}</td><td>{date}</td></tr>' for label,dc,dr,wc,wr,date in monitor_rows)
 st.markdown('<div style="overflow-x:auto"><table style="width:100%;background:#071D40;color:#F1F5F9;border-collapse:collapse"><thead><tr><th>Instrument</th><th>Daily</th><th>Weekly</th><th>Data date</th></tr></thead><tbody>'+rows_html+'</tbody></table></div>',unsafe_allow_html=True)
 st.caption("VIX: green = below 20 and EMA; yellow = below 20 but at/above EMA; light red = at/above 20 but below EMA; red = at/above both. Grey = unavailable.")
+st.caption("Instagram preview — signal-only draft; publication rights and financial validation pending.")
+try:
+  png = instagram_png(monitor_rows)
+  st.download_button("Download Instagram draft (1080 × 1350)", png, file_name="arctic-signals-trend-draft.png", mime="image/png")
+  with st.expander("Instagram preview"):
+    st.image(png, width=540)
+except Exception as exc:
+  st.warning(f"Instagram export unavailable: {exc}")
 with st.expander("Detailed Trend Matrix", expanded=False):
   st.dataframe(pd.DataFrame(table_rows),hide_index=True,use_container_width=True)
 st.warning("Legacy sentiment, A/D and exchange breadth panels are withheld pending data integrity corrections. They are not included in the Trend Monitor.")
