@@ -505,7 +505,24 @@ def render_60d_chart(
 # ---------------------------------------------------------
 today_str = today_dt.strftime("%A, %B %d, %Y")
 start_str = dates_60d[0].strftime("%b %d, %Y")
-st.title("Arctic.Signals")
+from pathlib import Path
+import base64
+brand_assets = Path(__file__).parent / "assets"
+def brand_uri(name):
+  p = brand_assets / name
+  return "data:image/webp;base64," + base64.b64encode(p.read_bytes()).decode("ascii") if p.is_file() else ""
+desktop_bg = brand_uri("AS_App_Desktop.webp")
+mobile_bg = brand_uri("AS_App_Mobile.webp")
+logo_uri = brand_uri("AS_Logo.webp")
+st.markdown(f"""<style>
+.stApp {{background-image:linear-gradient(rgba(5,13,28,.70),rgba(5,13,28,.86)),url('{desktop_bg}') !important;background-size:cover !important;background-position:center !important;background-attachment:fixed !important;}}
+.as-monitor td {{background:rgba(13,40,74,.88) !important;}}
+@media(max-width:600px) {{.stApp {{background-image:linear-gradient(rgba(5,13,28,.72),rgba(5,13,28,.88)),url('{mobile_bg}') !important;}}}}
+</style>""",unsafe_allow_html=True)
+if logo_uri:
+  st.markdown(f'<img src="{logo_uri}" alt="Arctic.Signals logo" style="width:160px;max-width:45%;height:auto;display:block;">',unsafe_allow_html=True)
+else:
+  st.title("Arctic.Signals")
 st.caption("Less noise. More signal.")
 
 # ---------------------------------------------------------
@@ -601,7 +618,7 @@ def brand_font(size):
 def instagram_png(rows):
   bg = assets / "AS_Trend_Monitor.webp"
   im = ImageOps.fit(Image.open(bg).convert("RGB"), (1080,1350)) if bg.exists() else Image.new("RGB",(1080,1350),"#050D1C")
-  im = Image.blend(im, Image.new("RGB",im.size,"#050D1C"),0.60)
+  im = Image.blend(im, Image.new("RGB",im.size,"#050D1C"),0.42)
   d = ImageDraw.Draw(im)
   def txt(x,y,t,size=28,fill="#F1F5F9",anchor=None):
     d.text((x,y),t,font=brand_font(size),fill=fill,anchor=anchor)
@@ -609,7 +626,7 @@ def instagram_png(rows):
   if logo.exists():
     mark = Image.open(logo).convert("RGBA")
     mark = mark.crop(mark.getbbox())
-    mark.thumbnail((180,100))
+    mark.thumbnail((220,110))
     im.paste(mark,(54,40),mark)
   else:
     txt(54,45,"Arctic.Signals",38,"#22DFF5")
@@ -638,9 +655,9 @@ def instagram_png(rows):
       d.ellipse((x-8,y+14,x-2,y+20),fill=tuple(int(v*.45+255*.55) for v in rgb))
   txt(54,1100,"Equities: green above EMA · red below · yellow equal",22)
   txt(54,1132,"VIX: green / yellow below 20; light red / red at or above 20",21)
-  txt(54,1164,"VIX colors reflect EMA direction; grey = unavailable.",22)
+  txt(54,1164,"VIX: green/light red below EMA; yellow/red at or above.",21)
   txt(54,1196,"Yahoo Finance · delayed/provisional · partial weekly bar",21,"#9BB9D7")
-  txt(54,1228,f"Coverage D {daily_valid}/10 · W {weekly_valid}/10 · VIX excluded",22,"#9BB9D7")
+  txt(54,1228,f"Coverage D {daily_valid}/10 · W {weekly_valid}/10 · grey = unavailable",21,"#9BB9D7")
   txt(54,1270,"Less noise. More signal.",28,"#22DFF5")
   txt(1026,1320,"DRAFT · NOT FOR PUBLICATION",19,"#FBBF24","ra")
   out=BytesIO()
