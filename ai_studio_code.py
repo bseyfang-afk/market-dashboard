@@ -24,7 +24,7 @@ except ImportError:
 # Streamlit Page Config & High-Contrast Theme
 # ---------------------------------------------------------
 st.set_page_config(
-    page_title="Pre-Market Morning Routine Dashboard",
+    page_title="Arctic.Signals | Market Trend Monitor",
     page_icon="📈",
     layout="wide",
     initial_sidebar_state="expanded",
@@ -108,21 +108,8 @@ st.markdown(
 # ---------------------------------------------------------
 # Sidebar Settings & Data Sources
 # ---------------------------------------------------------
-st.sidebar.title("⚡ Morning Routine Settings")
+st.sidebar.title("Arctic.Signals")
 st.sidebar.markdown("**Trader Console**")
-
-routine_mode = st.sidebar.radio(
-    "View Horizon", ["Daily Morning Routine", "Weekly Review"], index=0
-)
-ma_type = st.sidebar.selectbox(
-    "Moving Average Type", ["EMA (Exponential)", "SMA (Simple)"], index=0
-)
-ma_period = st.sidebar.number_input(
-    "Moving Average Period", min_value=5, max_value=200, value=21, step=1
-)
-use_futures = st.sidebar.checkbox(
-    "Use Index Futures Tickers (ES, NQ, RTY)", value=False
-)
 
 st.sidebar.markdown("---")
 refresh_btn = st.sidebar.button("🔄 Force Refresh All Data")
@@ -500,22 +487,102 @@ def render_60d_chart(
 # ---------------------------------------------------------
 today_str = today_dt.strftime("%A, %B %d, %Y")
 start_str = dates_60d[0].strftime("%b %d, %Y")
-st.title("📈 Pre-Market Morning Routine Dashboard")
-st.caption(
-    "OsoPLR Investments - Market analysis • 60 Trading Days Rolling Window"
-    f" ({start_str} → {today_str})"
-)
+st.title("Arctic.Signals")
+st.caption("Less noise. More signal.")
 
 # ---------------------------------------------------------
 # Data Processing
 # ---------------------------------------------------------
-tickers_map = get_asset_tickers(use_futures)
-fg_data = fetch_fear_and_greed()
-pcr_data = fetch_cboe_pcr()
-hist_data = fetch_market_history(tickers_map)
-breadth_data = generate_sample_breadth_data()
+tickers_map = get_asset_tickers(False)
+if refresh_btn:
+  st.cache_data.clear()
 
 # ---------------------------------------------------------
+
+# Market Trend Monitor: shared daily and weekly EMA observations
+indices_to_track = [
+    ("VIX Volatility", tickers_map["VIX (Volatility)"], True),
+    ("S&P 500", tickers_map["S&P 500 (ES / SPX)"], False),
+    ("Nasdaq 100", tickers_map["Nasdaq 100 (NDX)"], False),
+    ("Russell 2000", tickers_map["Russell 2000 (RUT)"], False),
+    ("NYSE Composite", tickers_map["NYSE Composite (NYA)"], False),
+    ("Dow Industrials", tickers_map["Dow Jones Ind. (DJI)"], False),
+    ("Dow Transports", tickers_map["Dow Jones Trans. (DJT)"], False),
+    ("Dow Utilities", tickers_map["Dow Jones Util. (DJU)"], False),
+    ("DAX 40 (Germany)", tickers_map["DAX 40 (Germany)"], False),
+    ("Euro Stoxx 50", tickers_map["Euro Stoxx 50 (EU50)"], False),
+    ("EWG (Germany ETF)", tickers_map["EWG (DAX ETF)"], False),
+]
+
+
+colors = {"green":"#4ADE80","yellow":"#FBBF24","light red":"#FCA5A5","red":"#F87171","grey":"#94A3B8"}
+def trend_signal(price, average, is_vix):
+  if not np.isfinite(price) or not np.isfinite(average):
+    return "grey", "Unavailable"
+  relation = "Above" if price > average else ("Below" if price < average else "Equal")
+  if is_vix:
+    color = ("red" if price >= average else "light red") if price >= 20 else ("yellow" if price >= average else "green")
+  else:
+    color = "green" if price > average else ("red" if price < average else "yellow")
+  return color, relation
+
+@st.cache_data(ttl=300)
+def fetch_trend_history(symbols):
+  if not HAS_YFINANCE:
+    return None
+  try:
+    return yf.download(list(symbols), period="5y", interval="1d", group_by="ticker", auto_adjust=False, progress=False)
+  except Exception:
+    return None
+
+trend_history = fetch_trend_history(tuple(sym for _,sym,_ in indices_to_track))
+table_rows = []
+monitor_rows = []
+daily_above = weekly_above = daily_valid = weekly_valid = 0
+for label, sym, is_vix in indices_to_track:
+  price = d_ma = w_ma = float("nan")
+  date_label = "Unavailable"
+  d_streak = w_streak = 0
+  if trend_history is not None and sym in trend_history:
+    close = trend_history[sym]["Close"].dropna().sort_index()
+    close = close[~close.index.duplicated(keep="last")]
+    if not close.empty:
+      price = float(close.iloc[-1])
+      date_label = close.index[-1].strftime("%Y-%m-%d")
+      daily_ma = close.ewm(span=21, adjust=False, min_periods=21).mean()
+      weekly = close.resample("W-FRI").last().dropna()
+      weekly_ma = weekly.ewm(span=21, adjust=False, min_periods=21).mean()
+      d_ma = float(daily_ma.iloc[-1])
+      w_ma = float(weekly_ma.iloc[-1])
+      d_streak = calculate_consecutive_days_above_ma(close, daily_ma)
+      w_streak = calculate_consecutive_days_above_ma(weekly, weekly_ma)
+  dc, dr = trend_signal(price, d_ma, is_vix)
+  wc, wr = trend_signal(price, w_ma, is_vix)
+  if not is_vix:
+    daily_valid += int(dc != "grey")
+    weekly_valid += int(wc != "grey")
+    daily_above += int(dr == "Above")
+    weekly_above += int(wr == "Above")
+  monitor_rows.append((label, dc, dr, wc, wr, date_label))
+  fmt = lambda x: f"{x:,.2f}" if np.isfinite(x) else "N/A"
+  table_rows.append({"Index / Asset":label,"Ticker":sym,"Last Price":fmt(price),"Daily 21 EMA":fmt(d_ma),"Days vs EMA":f"{dr} ({abs(d_streak)}d)" if dc != "grey" and dr != "Equal" else dr,"Weekly 21 EMA":fmt(w_ma),"Weeks vs EMA":f"{wr} ({abs(w_streak)}w)" if wc != "grey" and wr != "Equal" else wr,"Daily signal":dc,"Weekly signal":wc,"Data date":date_label})
+
+st.subheader("Market Trend Monitor")
+st.caption("21-day / 21-week EMA · Yahoo Finance daily bars, potentially delayed or provisional. Weekly EMA includes the current partial week. VIX threshold: 20.")
+def participation(n, valid):
+  return f"{n}/{valid} ({100*n/valid:.0f}%)" if valid else "Unavailable"
+a,b = st.columns(2)
+a.metric("Daily equity participation", participation(daily_above,daily_valid))
+b.metric("Weekly equity participation", participation(weekly_above,weekly_valid))
+st.caption(f"Coverage: daily {daily_valid}/10 · weekly {weekly_valid}/10 · excludes VIX; includes EWG.")
+rows_html = "".join(f'<tr><td>{label}</td><td style="color:{colors[dc]}">● {dr}</td><td style="color:{colors[wc]}">● {wr}</td><td>{date}</td></tr>' for label,dc,dr,wc,wr,date in monitor_rows)
+st.markdown('<div style="overflow-x:auto"><table style="width:100%;background:#071D40;color:#F1F5F9;border-collapse:collapse"><thead><tr><th>Instrument</th><th>Daily</th><th>Weekly</th><th>Data date</th></tr></thead><tbody>'+rows_html+'</tbody></table></div>',unsafe_allow_html=True)
+st.caption("VIX: green = below 20 and EMA; yellow = below 20 but at/above EMA; light red = at/above 20 but below EMA; red = at/above both. Grey = unavailable.")
+with st.expander("Detailed Trend Matrix", expanded=False):
+  st.dataframe(pd.DataFrame(table_rows),hide_index=True,use_container_width=True)
+st.warning("Legacy sentiment, A/D and exchange breadth panels are withheld pending data integrity corrections. They are not included in the Trend Monitor.")
+st.stop()
+
 # SECTION 1: Top Metrics with Strict Exact Limit Axes
 # ---------------------------------------------------------
 st.subheader(
@@ -729,116 +796,6 @@ with col5:
       baseline=1.0,
       baseline_label="Buy Zone 1.0",
   )
-
-st.markdown("<br>", unsafe_allow_html=True)
-
-# ---------------------------------------------------------
-# SECTION 2: 21 MA Trend Matrix (Daily & Weekly)
-# ---------------------------------------------------------
-st.subheader(
-    f"2. Trend Matrix: Days & Weeks Above / Below {ma_period}"
-    f" {ma_type.split()[0]}"
-)
-st.caption(
-    "Tracking core benchmark indices across both Daily and Weekly horizons."
-)
-
-table_rows = []
-indices_to_track = [
-    ("VIX Volatility", tickers_map["VIX (Volatility)"], True),
-    ("S&P 500", tickers_map["S&P 500 (ES / SPX)"], False),
-    ("Nasdaq 100", tickers_map["Nasdaq 100 (NDX)"], False),
-    ("Russell 2000", tickers_map["Russell 2000 (RUT)"], False),
-    ("NYSE Composite", tickers_map["NYSE Composite (NYA)"], False),
-    ("Dow Industrials", tickers_map["Dow Jones Ind. (DJI)"], False),
-    ("Dow Transports", tickers_map["Dow Jones Trans. (DJT)"], False),
-    ("Dow Utilities", tickers_map["Dow Jones Util. (DJU)"], False),
-    ("DAX 40 (Germany)", tickers_map["DAX 40 (Germany)"], False),
-    ("Euro Stoxx 50", tickers_map["Euro Stoxx 50 (EU50)"], False),
-    ("EWG (DAX ETF)", tickers_map["EWG (DAX ETF)"], False),
-]
-
-bullish_count, total_indices = 0, 0
-
-for label, sym, is_vix in indices_to_track:
-  last_price, d_ma, w_ma = 0.0, 0.0, 0.0
-  days_consec, weeks_consec = 0, 0
-
-  if hist_data is not None and sym in hist_data:
-    sym_df = hist_data[sym].dropna()
-    if len(sym_df) >= ma_period + 5:
-      close_daily = sym_df["Close"]
-      last_price = float(close_daily.iloc[-1])
-      ma_daily = compute_ma(close_daily, ma_period, ma_type)
-      d_ma = float(ma_daily.iloc[-1])
-      days_consec = calculate_consecutive_days_above_ma(close_daily, ma_daily)
-
-      weekly_close = close_daily.resample("W-FRI").last().dropna()
-      ma_weekly = compute_ma(weekly_close, ma_period, ma_type)
-      w_ma = float(ma_weekly.iloc[-1]) if len(ma_weekly) > 0 else 0.0
-      weeks_consec = calculate_consecutive_days_above_ma(weekly_close, ma_weekly)
-
-  # --- CRASH-PROOF N/A REPLACEMENT MATRIX ---
-  if last_price == 0.0:
-    # If the API connection fails, populate the row fields with clear offline placeholders
-    table_rows.append({
-        "Index / Asset": label,
-        "Ticker": sym,
-        "Last Price": "N/A",
-        f"Daily {ma_period} MA": "N/A",
-        "Days vs MA": "⚪ Offline (N/A)",
-        f"Weekly {ma_period} MA": "N/A",
-        "Weeks vs MA": "⚪ Offline (N/A)",
-        "Regime": "Data Offline (Check Connection)"
-    })
-    continue # Skip the rest of the layout loops for this asset and jump to the next index row
-  # -------------------------------------------
-
-  if not is_vix:
-    total_indices += 1
-    if days_consec > 0: bullish_count += 1
-
-  d_badge = f"🟢 Above (+{days_consec}d)" if (days_consec > 0 if not is_vix else days_consec < 0) else f"🔴 Below ({days_consec}d)"
-  w_badge = f"🟢 Above (+{weeks_consec}w)" if (weeks_consec > 0 if not is_vix else weeks_consec < 0) else f"🔴 Below ({weeks_consec}w)"
-  bias = "Strong Bull Trend" if (days_consec > 0 and weeks_consec > 0) else "Pullback / Caution"
-
-  table_rows.append({
-      "Index / Asset": label, 
-      "Ticker": sym, 
-      "Last Price": f"{last_price:,.2f}",
-      f"Daily {ma_period} MA": f"{d_ma:,.2f}", 
-      "Days vs MA": d_badge,
-      f"Weekly {ma_period} MA": f"{w_ma:,.2f}", 
-      "Weeks vs MA": w_badge, 
-      "Regime": bias
-  })
-df_table = pd.DataFrame(table_rows)
-
-health_pct = (
-    round((bullish_count / total_indices) * 100, 1) if total_indices > 0 else 0
-)
-health_color = (
-    "#22c55e"
-    if health_pct >= 70
-    else ("#eab308" if health_pct >= 45 else "#ef4444")
-)
-
-st.markdown(
-    f"""<div style="background-color: #1e293b; border-left: 5px solid {health_color}; padding: 12px 18px; border-radius: 6px; margin-bottom: 15px;">
-    <span style="color: #ffffff; font-weight: bold;">Market Breadth Health:</span> 
-    <span style="font-size: 1.1rem; color: {health_color}; font-weight: 700; padding: 0 4px;">{bullish_count} / {total_indices} Indices ({health_pct}%)</span> 
-    <span style="color: #ffffff;">are currently trading <b>ABOVE</b> their {ma_period}-day moving average.</span>
-</div>""", 
-    unsafe_allow_html=True
-)
-
-# Fixed layout row: forces the container canvas to expand fully so no rows are clipped or hidden
-st.dataframe(
-    df_table, 
-    use_container_width=True, 
-    hide_index=True,
-    height=440 # Calibrated height boundaries to fit all 11 asset rows on screen simultaneously
-)
 
 st.markdown("<br>", unsafe_allow_html=True)
 
@@ -1098,52 +1055,3 @@ st.markdown("<br>", unsafe_allow_html=True)
 # ---------------------------------------------------------
 # SECTION 5: AI Automated Morning Routine Briefing (FULLY DATA-DRIVEN)
 # ---------------------------------------------------------
-st.subheader("5. AI Automated Morning Routine Briefing")
-
-if st.button("🚀 Generate AI Pre-Market Trade Briefing"):
-  # Calculate a live macro market posture grade based on Section 2's true calculation values
-  if health_pct >= 75.0:
-    regime_grade = "🟢 Aggressive Risk-On (Strong Bullish Dominance)"
-    actionable_insight = (
-        "* **Action Plan:** Prioritize high-beta breakout long positions. Look to"
-        " buy pullbacks to the 21 EMA on leading growth names."
-    )
-  elif health_pct >= 45.0:
-    regime_grade = "🟡 Selective Risk-On (ChOPPY / Mixed Rotations)"
-    actionable_insight = (
-        "* **Action Plan:** Exercise caution with breakout setups. Focus on defensive"
-        " value sectors or tight consolidation patterns near strong support layers."
-    )
-  else:
-    regime_grade = "🔴 Risk-Off Defensive Posture (Bearish Distribution Dominance)"
-    actionable_insight = (
-        "* **Action Plan:** Raise cash buffers and protect capital. Limit long exposure,"
-        " tighten trailing stop-losses, or look at hedging instruments."
-    )
-
-  # Check Section 4 indicators to find any technical market volume divergences
-  if not nyse_data.get("is_offline", True):
-    try:
-      nyse_adv_v_num = float(nyse_data["adv_vol_pct"].replace("%", ""))
-      if nyse_adv_v_num < 40.0 and health_pct >= 50.0:
-        divergence_warning = (
-            "\n* ⚠️ **Volume Divergence Warning:** Indices look strong on paper, but"
-            " volume flowing into advancing names is dangerously low, indicating"
-            " institutional distribution."
-        )
-      else:
-        divergence_warning = "\n* ✨ **Volume Confirmation:** Buying pressure aligns cleanly with current trend posturing."
-    except:
-      divergence_warning = ""
-  else:
-    divergence_warning = ""
-
-  # Print out the fully responsive, live data briefing panel onto the user interface
-  st.markdown(f"### **Current Market Posture:** {regime_grade}")
-  st.markdown(
-      f"""
-  * **Trend Breakdown Status:** Currently, **{bullish_count} out of {total_indices} core global benchmark indices** ({health_pct}%) are successfully holding above their {ma_period}-period {ma_type.split()[0]} lines.
-  {actionable_insight}{divergence_warning}
-  * **Routine Status:** ✅ Pre-Market routine alignment compiled successfully. All global asset streams are validated and live.
-  """
-  )
