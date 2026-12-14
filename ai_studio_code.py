@@ -36,6 +36,21 @@ st.markdown(
     .stApp {background:#050D1C;color:#F1F5F9;}
     [data-testid="stSidebar"] {background:#071D40;}
     .stApp h1,.stApp h2,.stApp h3,.stApp p,.stApp label,[data-testid="stMetricValue"] {color:#F1F5F9;}
+    [data-testid="stDownloadButton"] button, [data-testid="stButton"] button {
+      background:#0866D9 !important;color:#FFFFFF !important;border:1px solid #22DFF5 !important;
+    }
+    [data-testid="stExpander"] details, [data-testid="stExpander"] summary {
+      background:#071D40 !important;color:#F1F5F9 !important;border-color:#244467 !important;
+    }
+    [data-testid="stExpander"] summary * {color:#F1F5F9 !important;}
+    [data-testid="stImage"] {display:flex;justify-content:center;}
+    .as-monitor td,.as-monitor th {border:0 !important;padding:10px 12px !important;text-align:left;}
+    .as-monitor {border-collapse:separate !important;border-spacing:0 5px !important;background:transparent !important;}
+    .as-monitor td {background:#0D284A;}
+    .as-monitor td:first-child {border-radius:8px 0 0 8px;}
+    .as-monitor td:last-child {border-radius:0 8px 8px 0;}
+    .as-light {display:inline-block;width:19px;height:19px;border-radius:50%;vertical-align:middle;margin-right:8px;background:radial-gradient(circle at 32% 25%,#ffffffaa 0%,var(--signal) 38%,var(--signal) 75%,#050D1C 130%);box-shadow:0 0 9px var(--signal);}
+    @media(max-width:600px) {.as-monitor td,.as-monitor th {padding:7px 5px !important;font-size:12px;} .as-monitor td:last-child,.as-monitor th:last-child {display:none;} .as-light {width:14px;height:14px;margin-right:4px;}}
     .metric-card {
         background-color: #141a24;
         border-radius: 8px 8px 0 0;
@@ -614,8 +629,13 @@ def instagram_png(rows):
     d.rounded_rectangle((54,y,1026,y+50),radius=10,fill="#0D284A")
     txt(70,y+25,label,27,anchor="lm")
     for x,c,relation in [(770,dc,dr),(950,wc,wr)]:
-      d.ellipse((x-15,y+10,x+15,y+40),fill=colors[c])
-      txt(x,y+25,{"Above":"+","Below":"−","Equal":"=","Unavailable":"?"}[relation],20,"#050D1C","mm")
+      rgb = tuple(int(colors[c][j:j+2],16) for j in (1,3,5))
+      d.ellipse((x-21,y+4,x+21,y+46),fill=tuple(int(v*.25+12) for v in rgb))
+      for radius in range(16,0,-1):
+        factor = 0.65 + 0.35*(1-radius/16)
+        shade = tuple(min(255,int(v*factor+30)) for v in rgb)
+        d.ellipse((x-radius,y+25-radius,x+radius,y+25+radius),fill=shade)
+      d.ellipse((x-8,y+14,x-2,y+20),fill=tuple(int(v*.45+255*.55) for v in rgb))
   txt(54,1100,"Equities: green above EMA · red below · yellow equal",22)
   txt(54,1132,"VIX: green / yellow below 20; light red / red at or above 20",21)
   txt(54,1164,"VIX colors reflect EMA direction; grey = unavailable.",22)
@@ -635,15 +655,17 @@ a,b = st.columns(2)
 a.metric("Daily equity participation", participation(daily_above,daily_valid))
 b.metric("Weekly equity participation", participation(weekly_above,weekly_valid))
 st.caption(f"Coverage: daily {daily_valid}/10 · weekly {weekly_valid}/10 · excludes VIX; includes EWG.")
-rows_html = "".join(f'<tr><td>{label}</td><td style="color:{colors[dc]}">● {dr}</td><td style="color:{colors[wc]}">● {wr}</td><td>{date}</td></tr>' for label,dc,dr,wc,wr,date in monitor_rows)
-st.markdown('<div style="overflow-x:auto"><table style="width:100%;background:#071D40;color:#F1F5F9;border-collapse:collapse"><thead><tr><th>Instrument</th><th>Daily</th><th>Weekly</th><th>Data date</th></tr></thead><tbody>'+rows_html+'</tbody></table></div>',unsafe_allow_html=True)
+rows_html = "".join(f'<tr><td>{label}</td><td style="color:{colors[dc]}"><span class="as-light" style="--signal:{colors[dc]}"></span>{dr}</td><td style="color:{colors[wc]}"><span class="as-light" style="--signal:{colors[wc]}"></span>{wr}</td><td>{date}</td></tr>' for label,dc,dr,wc,wr,date in monitor_rows)
+st.markdown('<div style="overflow-x:auto"><table class="as-monitor" style="width:100%;background:#071D40;color:#F1F5F9;border-collapse:collapse"><thead><tr><th>Instrument</th><th>Daily</th><th>Weekly</th><th>Data date</th></tr></thead><tbody>'+rows_html+'</tbody></table></div>',unsafe_allow_html=True)
 st.caption("VIX: green = below 20 and EMA; yellow = below 20 but at/above EMA; light red = at/above 20 but below EMA; red = at/above both. Grey = unavailable.")
 st.caption("Instagram preview — signal-only draft; publication rights and financial validation pending.")
 try:
   png = instagram_png(monitor_rows)
   st.download_button("Download Instagram draft (1080 × 1350)", png, file_name="arctic-signals-trend-draft.png", mime="image/png")
   with st.expander("Instagram preview"):
-    st.image(png, width=540)
+    left, center, right = st.columns([1, 4, 1])
+    with center:
+      st.image(png, use_container_width=True)
 except Exception as exc:
   st.warning(f"Instagram export unavailable: {exc}")
 with st.expander("Detailed Trend Matrix", expanded=False):
