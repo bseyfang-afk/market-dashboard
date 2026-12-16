@@ -788,6 +788,50 @@ except Exception as exc:
 with st.expander("Data Retrieval Diagnostics", expanded=False):
   st.caption("Recent provider session dates before completed-session filtering. Individual history uses explicit start/end dates; only missing sessions are merged.")
   st.dataframe(pd.DataFrame(retrieval_diagnostics),hide_index=True,use_container_width=True)
+@st.cache_data(ttl=300)
+def intraday_diagnostic(sym, expected_iso, interval):
+  result = {"Ticker": sym, "Interval": interval, "Expected session": expected_iso,
+            "Available dates": "None", "Latest timestamp": "None",
+            "Expected session bars": 0, "Status": "Not requested"}
+  try:
+    start = (pd.Timestamp(expected_iso)-pd.Timedelta(days=2)).strftime("%Y-%m-%d")
+    end = (pd.Timestamp(expected_iso)+pd.Timedelta(days=1)).strftime("%Y-%m-%d")
+    frame = yf.Ticker(sym).history(start=start, end=end, interval=interval,
+                                  auto_adjust=False, raise_errors=True, timeout=10)
+    close = extract_close(frame, sym)
+    if close.empty:
+      result["Status"] = "No valid close observations"
+      return result
+    if close.index.tz is None:
+      result["Status"] = "Timezone unavailable; session not verified"
+      return result
+    dates = close.index.date
+    result["Available dates"] = ", ".join(str(day) for day in sorted(set(dates)))
+    result["Latest timestamp"] = str(close.index[-1])
+    count = int(sum(dates == pd.Timestamp(expected_iso).date()))
+    result["Expected session bars"] = count
+    result["Status"] = "Session observations found" if count else "Expected session absent"
+  except Exception as exc:
+    result["Status"] = f"{type(exc).__name__}: {str(exc)[:300]}"
+  return result
+
+with st.expander("Intraday Retrieval Diagnostics", expanded=False):
+  st.caption("Diagnostic only. Exchange-local timestamps; intraday observations are not used in EMA calculations or exports.")
+  if st.button("Run intraday diagnostic", key="run_intraday_diagnostic"):
+    diagnostic_rows = []
+    with st.spinner("Checking hourly and five-minute observations..."):
+      for label, sym, _ in indices_to_track:
+        if sym not in ("^GSPC", "^VIX", "^GDAXI"):
+          continue
+        expected = expected_session(label)
+        if expected is not None:
+          for interval in ("1h", "5m"):
+            diagnostic_rows.append(intraday_diagnostic(sym, expected.isoformat(), interval))
+    if diagnostic_rows:
+      st.dataframe(pd.DataFrame(diagnostic_rows), hide_index=True, use_container_width=True)
+    else:
+      st.warning("No expected sessions available for intraday diagnostics.")
+
 with st.expander("Detailed Trend Matrix", expanded=False):
   st.dataframe(pd.DataFrame(table_rows),hide_index=True,use_container_width=True)
 st.warning("Legacy sentiment, A/D and exchange breadth panels are withheld pending data integrity corrections. They are not included in the Trend Monitor.")
