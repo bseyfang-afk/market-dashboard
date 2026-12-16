@@ -577,7 +577,49 @@ def fetch_trend_history(symbols):
   except Exception:
     return None
 
+# Completed-session quality gate. XPAR is a reference calendar for Euro Stoxx 50.
+try:
+  import exchange_calendars as xcals
+except ImportError:
+  xcals = None
+
+as_of = pd.Timestamp.now(tz="UTC")
+def expected_session(label):
+  if xcals is None:
+    return None
+  name = "XETR" if label.startswith("DAX") else ("XPAR" if label == "Euro Stoxx 50" else "XNYS")
+  try:
+    cal = xcals.get_calendar(name)
+    sessions = cal.sessions_in_range((as_of-pd.Timedelta(days=14)).date(), as_of.date())
+    # Allow 30 minutes after reference close, including VIX's later close.
+    completed = [day for day in sessions if cal.session_close(day)+pd.Timedelta(minutes=30) <= as_of]
+    return completed[-1].date() if completed else None
+  except Exception:
+    return None
+
+def extract_close(frame, sym):
+  try:
+    series = frame[sym]["Close"] if isinstance(frame.columns,pd.MultiIndex) and sym in frame.columns.get_level_values(0) else frame["Close"]
+    if isinstance(series,pd.DataFrame):
+      if sym not in series.columns:
+        return pd.Series(dtype=float)
+      series = series[sym]
+    series = pd.to_numeric(series,errors="coerce").dropna().sort_index()
+    series = series[np.isfinite(series) & (series > 0)]
+    return series[~series.index.duplicated(keep="last")]
+  except Exception:
+    return pd.Series(dtype=float)
+
+@st.cache_data(ttl=300)
+def retry_trend_history(sym):
+  try:
+    return yf.download(sym,period="5y",interval="1d",group_by="ticker",auto_adjust=False,progress=False,threads=False,timeout=10)
+  except Exception:
+    return None
+
 trend_history = fetch_trend_history(tuple(sym for _,sym,_ in indices_to_track))
+quality = {}
+
 table_rows = []
 monitor_rows = []
 daily_above = weekly_above = daily_valid = weekly_valid = 0
@@ -585,21 +627,36 @@ for label, sym, is_vix in indices_to_track:
   price = d_ma = w_ma = float("nan")
   date_label = "Unavailable"
   d_streak = w_streak = 0
-  if trend_history is not None and sym in trend_history:
-    close = trend_history[sym]["Close"].dropna().sort_index()
-    close = close[~close.index.duplicated(keep="last")]
-    if not close.empty:
-      price = float(close.iloc[-1])
-      date_label = close.index[-1].strftime("%Y-%m-%d")
-      daily_ma = close.ewm(span=21, adjust=False, min_periods=21).mean()
-      weekly = close.resample("W-FRI").last().dropna()
-      weekly_ma = weekly.ewm(span=21, adjust=False, min_periods=21).mean()
-      d_ma = float(daily_ma.iloc[-1])
-      w_ma = float(weekly_ma.iloc[-1])
-      d_streak = calculate_consecutive_days_above_ma(close, daily_ma)
-      w_streak = calculate_consecutive_days_above_ma(weekly, weekly_ma)
+  expected = expected_session(label)
+  close = extract_close(trend_history,sym)
+  latest_raw = close.index[-1].date() if not close.empty else None
+  if expected is not None:
+    close = close[close.index.date <= expected]
+    if close.empty or close.index[-1].date() != expected:
+      retry = extract_close(retry_trend_history(sym),sym)
+      if not retry.empty:
+        retry_latest = retry.index[-1].date()
+        latest_raw = max(latest_raw,retry_latest) if latest_raw else retry_latest
+        retry = retry[retry.index.date <= expected]
+        if not retry.empty and (close.empty or retry.index[-1] >= close.index[-1]):
+          close = retry
+  if not close.empty:
+    date_label = close.index[-1].strftime("%Y-%m-%d")
+    price = float(close.iloc[-1])
+    daily_ma = close.ewm(span=21, adjust=False, min_periods=21).mean()
+    weekly = close.resample("W-FRI").last().dropna()
+    weekly_ma = weekly.ewm(span=21, adjust=False, min_periods=21).mean()
+    d_ma = float(daily_ma.iloc[-1])
+    w_ma = float(weekly_ma.iloc[-1])
+    d_streak = calculate_consecutive_days_above_ma(close,daily_ma)
+    w_streak = calculate_consecutive_days_above_ma(weekly,weekly_ma)
+  status = "Calendar unavailable" if expected is None else ("Unavailable" if close.empty else ("Stale" if close.index[-1].date() != expected else ("Current" if np.isfinite(d_ma) and np.isfinite(w_ma) else "Insufficient history")))
+  quality[label] = (status, str(expected or "Unknown"), str(latest_raw or "Unavailable"))
   dc, dr = trend_signal(price, d_ma, is_vix)
   wc, wr = trend_signal(price, w_ma, is_vix)
+  if status != "Current":
+    dc = wc = "grey"
+    dr = wr = status
   if not is_vix:
     daily_valid += int(dc != "grey")
     weekly_valid += int(wc != "grey")
@@ -607,7 +664,7 @@ for label, sym, is_vix in indices_to_track:
     weekly_above += int(wr == "Above")
   monitor_rows.append((label, dc, dr, wc, wr, date_label))
   fmt = lambda x: f"{x:,.2f}" if np.isfinite(x) else "N/A"
-  table_rows.append({"Index / Asset":label,"Ticker":sym,"Last Price":fmt(price),"Daily 21 EMA":fmt(d_ma),"Days vs EMA":f"{dr} ({abs(d_streak)}d)" if dc != "grey" and dr != "Equal" else dr,"Weekly 21 EMA":fmt(w_ma),"Weeks vs EMA":f"{wr} ({abs(w_streak)}w)" if wc != "grey" and wr != "Equal" else wr,"Daily signal":dc,"Weekly signal":wc,"Data date":date_label})
+  table_rows.append({"Index / Asset":label,"Ticker":sym,"Last Price":fmt(price),"Daily 21 EMA":fmt(d_ma),"Days vs EMA":f"{dr} ({abs(d_streak)}d)" if dc != "grey" and dr != "Equal" else dr,"Weekly 21 EMA":fmt(w_ma),"Weeks vs EMA":f"{wr} ({abs(w_streak)}w)" if wc != "grey" and wr != "Equal" else wr,"Daily signal":dc,"Weekly signal":wc,"Data date":date_label,"Expected session":quality[label][1],"Latest provider date":quality[label][2],"Data quality":status})
 
 # Signal-only export: draft until data rights and financial validation are cleared.
 from io import BytesIO
@@ -675,8 +732,8 @@ def instagram_png(rows):
   txt(54,1100,"Equities: green above EMA · red below · yellow equal",22)
   txt(54,1132,"VIX: green / yellow below 20; light red / red at or above 20",21)
   txt(54,1164,"VIX: green/light red below EMA; yellow/red at or above.",21)
-  txt(54,1196,"Yahoo Finance · delayed/provisional · partial weekly bar",21,"#9BB9D7")
-  txt(54,1228,f"Coverage D {daily_valid}/10 · W {weekly_valid}/10 · grey = unavailable",21,"#9BB9D7")
+  txt(54,1196,"Yahoo Finance · completed sessions · developing week",21,"#9BB9D7")
+  txt(54,1228,f"Coverage D {daily_valid}/10 · W {weekly_valid}/10 · grey = not current",21,"#9BB9D7")
   txt(54,1270,"Less noise. More signal.",28,"#22DFF5")
   txt(1026,1320,"DRAFT · NOT FOR PUBLICATION",19,"#FBBF24","ra")
   out=BytesIO()
@@ -684,16 +741,19 @@ def instagram_png(rows):
   return out.getvalue()
 
 st.subheader("Market Trend Monitor")
-st.caption("21-day / 21-week EMA · Yahoo Finance daily bars, potentially delayed or provisional. Weekly EMA includes the current partial week. VIX threshold: 20.")
+st.caption("21-day / 21-week EMA · Yahoo Finance completed daily sessions only. Weekly EMA includes completed days of the developing week. VIX threshold: 20.")
 def participation(n, valid):
-  return f"{n}/{valid} ({100*n/valid:.0f}%)" if valid else "Unavailable"
+  return f"{n}/10 ({100*n/10:.0f}%)" if valid == 10 else f"{n}/{valid} valid · incomplete" if valid else "Unavailable"
 a,b = st.columns(2)
 a.metric("Daily equity participation", participation(daily_above,daily_valid))
 b.metric("Weekly equity participation", participation(weekly_above,weekly_valid))
 st.caption(f"Coverage: daily {daily_valid}/10 · weekly {weekly_valid}/10 · excludes VIX; includes EWG.")
-rows_html = "".join(f'<tr><td>{label}</td><td style="color:{colors[dc]}"><span class="as-light" style="--signal:{colors[dc]}"></span>{dr}</td><td style="color:{colors[wc]}"><span class="as-light" style="--signal:{colors[wc]}"></span>{wr}</td><td>{date}</td></tr>' for label,dc,dr,wc,wr,date in monitor_rows)
-st.markdown('<div style="overflow-x:auto"><table class="as-monitor" style="width:100%;background:#071D40;color:#F1F5F9;border-collapse:collapse"><thead><tr><th>Instrument</th><th>21D EMA</th><th>21W EMA</th><th>Data date</th></tr></thead><tbody>'+rows_html+'</tbody></table></div>',unsafe_allow_html=True)
-st.caption("VIX: green = below 20 and EMA; yellow = below 20 but at/above EMA; light red = at/above 20 but below EMA; red = at/above both. Grey = unavailable.")
+rows_html = "".join(f'<tr><td>{label}</td><td style="color:{colors[dc]}"><span class="as-light" style="--signal:{colors[dc]}"></span>{dr}</td><td style="color:{colors[wc]}"><span class="as-light" style="--signal:{colors[wc]}"></span>{wr}</td><td>{date}</td><td>{quality[label][0]}</td></tr>' for label,dc,dr,wc,wr,date in monitor_rows)
+st.markdown('<div style="overflow-x:auto"><table class="as-monitor" style="width:100%;background:#071D40;color:#F1F5F9;border-collapse:collapse"><thead><tr><th>Instrument</th><th>21D EMA</th><th>21W EMA</th><th>Data date</th><th>Quality</th></tr></thead><tbody>'+rows_html+'</tbody></table></div>',unsafe_allow_html=True)
+st.caption("VIX: green = below 20 and EMA; yellow = below 20 but at/above EMA; light red = at/above 20 but below EMA; red = at/above both. Grey = stale, unavailable or unverified.")
+st.caption("Reference calendars: XNYS (US, including VIX), XETR (DAX), XPAR (Euro Stoxx 50 proxy); 30-minute close buffer. Intraday bars excluded.")
+if any(v[0] != "Current" for v in quality.values()):
+  st.markdown('<div style="background:#302510;color:#FBBF24;padding:12px;border-radius:8px">Data quality incomplete — grey signals excluded; do not publish.</div>',unsafe_allow_html=True)
 st.caption("Instagram preview — signal-only draft; publication rights and financial validation pending.")
 try:
   png = instagram_png(monitor_rows)
