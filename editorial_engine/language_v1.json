@@ -1,0 +1,725 @@
+{
+  "version": "1.0",
+  "entries": {
+    "S01-MS01": {
+      "module": 1,
+      "section": "Market structure",
+      "text": "Market direction is positive across both short- and medium-term horizons."
+    },
+    "S01-WM01": {
+      "module": 1,
+      "section": "Why it matters",
+      "text": "Strength across both horizons indicates that the positive assessment is not limited to recent market movements."
+    },
+    "S02-MS01": {
+      "module": 1,
+      "section": "Market structure",
+      "text": "The broader market structure is positive, while short-term conditions lack a clear direction."
+    },
+    "S02-WM01": {
+      "module": 1,
+      "section": "Why it matters",
+      "text": "A positive medium-term structure does not necessarily imply strength over shorter periods."
+    },
+    "S03-MS01": {
+      "module": 1,
+      "section": "Market structure",
+      "text": "Short-term market weakness contrasts with a positive medium-term structure."
+    },
+    "S03-WM01": {
+      "module": 1,
+      "section": "Why it matters",
+      "text": "The difference between the two horizons highlights the distinction between recent weakness and the broader market structure."
+    },
+    "S04-MS01": {
+      "module": 1,
+      "section": "Market structure",
+      "text": "Short-term market conditions are positive, although the broader direction is inconclusive."
+    },
+    "S04-WM01": {
+      "module": 1,
+      "section": "Why it matters",
+      "text": "Recent strength alone is insufficient to establish a positive medium-term market structure."
+    },
+    "S05-MS01": {
+      "module": 1,
+      "section": "Market structure",
+      "text": "Neither the short-term nor the medium-term assessment indicates a clear market direction."
+    },
+    "S05-WM01": {
+      "module": 1,
+      "section": "Why it matters",
+      "text": "The absence of a dominant direction limits the conclusions that can be drawn from directional analysis alone."
+    },
+    "S06-MS01": {
+      "module": 1,
+      "section": "Market structure",
+      "text": "Short-term market conditions are negative, while the broader direction is inconclusive."
+    },
+    "S06-WM01": {
+      "module": 1,
+      "section": "Why it matters",
+      "text": "Recent weakness does not necessarily establish a negative medium-term market structure."
+    },
+    "S07-MS01": {
+      "module": 1,
+      "section": "Market structure",
+      "text": "Short-term market strength contrasts with a negative medium-term structure."
+    },
+    "S07-WM01": {
+      "module": 1,
+      "section": "Why it matters",
+      "text": "Recent strength alone does not establish that the broader environment of weakness has ended."
+    },
+    "S08-MS01": {
+      "module": 1,
+      "section": "Market structure",
+      "text": "The broader market structure is negative, while short-term conditions lack a clear direction."
+    },
+    "S08-WM01": {
+      "module": 1,
+      "section": "Why it matters",
+      "text": "The absence of clear short-term weakness does not necessarily indicate a broader improvement."
+    },
+    "S09-MS01": {
+      "module": 1,
+      "section": "Market structure",
+      "text": "Market weakness is evident across both short- and medium-term horizons."
+    },
+    "S09-WM01": {
+      "module": 1,
+      "section": "Why it matters",
+      "text": "Weakness across both horizons indicates that the negative assessment is not limited to recent market movements."
+    },
+    "S01-TD01-MS01": {
+      "module": 2,
+      "section": "Market structure",
+      "text": "Underlying conditions have also improved over the past five trading sessions."
+    },
+    "S01-TD02-MS01": {
+      "module": 2,
+      "section": "Market structure",
+      "text": "Underlying conditions show no meaningful net change over the past five trading sessions."
+    },
+    "S01-TD03-MS01": {
+      "module": 2,
+      "section": "Market structure",
+      "text": "Despite positive directional alignment, underlying conditions have deteriorated over the past five trading sessions."
+    },
+    "S02-TD01-MS01": {
+      "module": 2,
+      "section": "Market structure",
+      "text": "Underlying conditions have improved over the past five trading sessions, despite the lack of clear short-term direction."
+    },
+    "S02-TD02-MS01": {
+      "module": 2,
+      "section": "Market structure",
+      "text": "Underlying conditions show no meaningful net change over the past five trading sessions."
+    },
+    "S02-TD03-MS01": {
+      "module": 2,
+      "section": "Market structure",
+      "text": "Underlying conditions have deteriorated over the past five trading sessions, qualifying the positive broader assessment."
+    },
+    "S03-TD01-MS01": {
+      "module": 2,
+      "section": "Market structure",
+      "text": "Despite short-term weakness, underlying conditions have improved over the past five trading sessions."
+    },
+    "S03-TD02-MS01": {
+      "module": 2,
+      "section": "Market structure",
+      "text": "Underlying conditions show no meaningful net change over the past five trading sessions."
+    },
+    "S03-TD03-MS01": {
+      "module": 2,
+      "section": "Market structure",
+      "text": "Underlying conditions have deteriorated over the past five trading sessions, adding context to the contrasting directional assessments."
+    },
+    "S04-TD01-MS01": {
+      "module": 2,
+      "section": "Market structure",
+      "text": "Underlying conditions have also improved over the past five trading sessions."
+    },
+    "S04-TD02-MS01": {
+      "module": 2,
+      "section": "Market structure",
+      "text": "Underlying conditions show no meaningful net change over the past five trading sessions."
+    },
+    "S04-TD03-MS01": {
+      "module": 2,
+      "section": "Market structure",
+      "text": "Despite positive short-term direction, underlying conditions have deteriorated over the past five trading sessions."
+    },
+    "S05-TD01-MS01": {
+      "module": 2,
+      "section": "Market structure",
+      "text": "Underlying conditions have nevertheless improved over the past five trading sessions."
+    },
+    "S05-TD02-MS01": {
+      "module": 2,
+      "section": "Market structure",
+      "text": "Underlying conditions show no meaningful net change over the past five trading sessions."
+    },
+    "S05-TD03-MS01": {
+      "module": 2,
+      "section": "Market structure",
+      "text": "Underlying conditions have deteriorated over the past five trading sessions, despite the absence of a clear directional assessment."
+    },
+    "S06-TD01-MS01": {
+      "module": 2,
+      "section": "Market structure",
+      "text": "Despite short-term weakness, underlying conditions have improved over the past five trading sessions."
+    },
+    "S06-TD02-MS01": {
+      "module": 2,
+      "section": "Market structure",
+      "text": "Underlying conditions show no meaningful net change over the past five trading sessions."
+    },
+    "S06-TD03-MS01": {
+      "module": 2,
+      "section": "Market structure",
+      "text": "Underlying conditions have also deteriorated over the past five trading sessions."
+    },
+    "S07-TD01-MS01": {
+      "module": 2,
+      "section": "Market structure",
+      "text": "Underlying conditions have improved over the past five trading sessions, providing additional positive context within the broader negative structure."
+    },
+    "S07-TD02-MS01": {
+      "module": 2,
+      "section": "Market structure",
+      "text": "Underlying conditions show no meaningful net change over the past five trading sessions."
+    },
+    "S07-TD03-MS01": {
+      "module": 2,
+      "section": "Market structure",
+      "text": "Despite short-term strength, underlying conditions have deteriorated over the past five trading sessions."
+    },
+    "S08-TD01-MS01": {
+      "module": 2,
+      "section": "Market structure",
+      "text": "Underlying conditions have improved over the past five trading sessions, qualifying the negative broader assessment."
+    },
+    "S08-TD02-MS01": {
+      "module": 2,
+      "section": "Market structure",
+      "text": "Underlying conditions show no meaningful net change over the past five trading sessions."
+    },
+    "S08-TD03-MS01": {
+      "module": 2,
+      "section": "Market structure",
+      "text": "Underlying conditions have deteriorated over the past five trading sessions, providing additional negative context."
+    },
+    "S09-TD01-MS01": {
+      "module": 2,
+      "section": "Market structure",
+      "text": "Despite negative directional alignment, underlying conditions have improved over the past five trading sessions."
+    },
+    "S09-TD02-MS01": {
+      "module": 2,
+      "section": "Market structure",
+      "text": "Underlying conditions show no meaningful net change over the past five trading sessions."
+    },
+    "S09-TD03-MS01": {
+      "module": 2,
+      "section": "Market structure",
+      "text": "Underlying conditions have also deteriorated over the past five trading sessions."
+    },
+    "TD01-WM01": {
+      "module": 2,
+      "section": "Why it matters",
+      "text": "Improving conditions do not necessarily establish a positive market direction."
+    },
+    "TD02-WM01": {
+      "module": 2,
+      "section": "Why it matters",
+      "text": "Stability in underlying market conditions does not necessarily imply subdued price fluctuations."
+    },
+    "TD03-WM01": {
+      "module": 2,
+      "section": "Why it matters",
+      "text": "Deteriorating conditions do not necessarily establish a negative market direction."
+    },
+    "MP-STP-01-MS01": {
+      "module": 3,
+      "section": "Market structure",
+      "text": "Positive short-term market direction is accompanied by widespread strength across equity market segments."
+    },
+    "MP-STP-01-WM01": {
+      "module": 3,
+      "section": "Why it matters",
+      "text": "The positive assessment is supported by more than headline market direction alone."
+    },
+    "MP-STP-02-MS01": {
+      "module": 3,
+      "section": "Market structure",
+      "text": "Short-term market direction is positive, although strength is unevenly distributed across equity market segments."
+    },
+    "MP-STP-02-WM01": {
+      "module": 3,
+      "section": "Why it matters",
+      "text": "Positive headline direction does not necessarily reflect widespread strength throughout the equity market."
+    },
+    "MP-STP-03-MS01": {
+      "module": 3,
+      "section": "Market structure",
+      "text": "Positive short-term market direction contrasts with widespread weakness across equity market segments."
+    },
+    "MP-STP-03-WM01": {
+      "module": 3,
+      "section": "Why it matters",
+      "text": "Headline direction and underlying participation provide contrasting perspectives on current market conditions."
+    },
+    "MP-STN-01-MS01": {
+      "module": 3,
+      "section": "Market structure",
+      "text": "Widespread market strength provides positive context despite the absence of a clear short-term direction."
+    },
+    "MP-STN-01-WM01": {
+      "module": 3,
+      "section": "Why it matters",
+      "text": "The distribution of underlying strength provides information beyond directional analysis alone."
+    },
+    "MP-STN-02-MS01": {
+      "module": 3,
+      "section": "Market structure",
+      "text": "Short-term market direction is inconclusive, while participation reflects a mixture of underlying strength and weakness."
+    },
+    "MP-STN-02-WM01": {
+      "module": 3,
+      "section": "Why it matters",
+      "text": "Neither short-term direction nor participation establishes a dominant positive or negative pattern."
+    },
+    "MP-STN-03-MS01": {
+      "module": 3,
+      "section": "Market structure",
+      "text": "Widespread market weakness provides negative context despite the absence of a clear short-term direction."
+    },
+    "MP-STN-03-WM01": {
+      "module": 3,
+      "section": "Why it matters",
+      "text": "Underlying weakness can be widespread even when headline market direction is inconclusive."
+    },
+    "MP-STB-01-MS01": {
+      "module": 3,
+      "section": "Market structure",
+      "text": "Negative short-term market direction contrasts with widespread strength across equity market segments."
+    },
+    "MP-STB-01-WM01": {
+      "module": 3,
+      "section": "Why it matters",
+      "text": "Headline weakness does not fully characterize the distribution of underlying market conditions."
+    },
+    "MP-STB-02-MS01": {
+      "module": 3,
+      "section": "Market structure",
+      "text": "Short-term market direction is negative, although weakness is unevenly distributed across equity market segments."
+    },
+    "MP-STB-02-WM01": {
+      "module": 3,
+      "section": "Why it matters",
+      "text": "Negative headline direction does not necessarily reflect widespread weakness throughout the equity market."
+    },
+    "MP-STB-03-MS01": {
+      "module": 3,
+      "section": "Market structure",
+      "text": "Negative short-term market direction is accompanied by widespread weakness across equity market segments."
+    },
+    "MP-STB-03-WM01": {
+      "module": 3,
+      "section": "Why it matters",
+      "text": "The negative assessment is supported by more than headline market direction alone."
+    },
+    "MP-MTP-01": {
+      "module": 3,
+      "section": "Why it matters",
+      "text": "Widespread strength is consistent with the positive medium-term structure."
+    },
+    "MP-MTP-02": {
+      "module": 3,
+      "section": "Why it matters",
+      "text": "The positive medium-term structure is accompanied by uneven market participation."
+    },
+    "MP-MTP-03": {
+      "module": 3,
+      "section": "Why it matters",
+      "text": "Widespread weakness qualifies the positive medium-term assessment."
+    },
+    "MP-MTB-01": {
+      "module": 3,
+      "section": "Why it matters",
+      "text": "Widespread strength qualifies the negative medium-term assessment."
+    },
+    "MP-MTB-02": {
+      "module": 3,
+      "section": "Why it matters",
+      "text": "The negative medium-term structure is accompanied by uneven market participation."
+    },
+    "MP-MTB-03": {
+      "module": 3,
+      "section": "Why it matters",
+      "text": "Widespread weakness is consistent with the negative medium-term structure."
+    },
+    "TD01-MP01-MS01": {
+      "module": 3,
+      "section": "Market structure",
+      "text": "Improvement in underlying market conditions is accompanied by widespread strength across equity market segments."
+    },
+    "TD01-MP02-MS01": {
+      "module": 3,
+      "section": "Market structure",
+      "text": "Underlying market conditions have improved, although participation is characterized by both strength and weakness."
+    },
+    "TD01-MP03-MS01": {
+      "module": 3,
+      "section": "Market structure",
+      "text": "Underlying market conditions have improved despite widespread weakness across equity market segments."
+    },
+    "TD02-MP01-MS01": {
+      "module": 3,
+      "section": "Market structure",
+      "text": "Underlying market conditions show no meaningful net change, while strength is widespread across equity market segments."
+    },
+    "TD02-MP02-MS01": {
+      "module": 3,
+      "section": "Market structure",
+      "text": "Underlying market conditions show no meaningful net change, with both strength and weakness evident across market segments."
+    },
+    "TD02-MP03-MS01": {
+      "module": 3,
+      "section": "Market structure",
+      "text": "Underlying market conditions show no meaningful net change, while weakness is widespread across equity market segments."
+    },
+    "TD03-MP01-MS01": {
+      "module": 3,
+      "section": "Market structure",
+      "text": "Underlying market conditions have deteriorated despite widespread strength across equity market segments."
+    },
+    "TD03-MP02-MS01": {
+      "module": 3,
+      "section": "Market structure",
+      "text": "Underlying market conditions have deteriorated, while participation reflects a mixture of strength and weakness."
+    },
+    "TD03-MP03-MS01": {
+      "module": 3,
+      "section": "Market structure",
+      "text": "Deterioration in underlying market conditions is accompanied by widespread weakness across equity market segments."
+    },
+    "VE-P01-MS01": {
+      "module": 4,
+      "section": "Market structure",
+      "text": "Positive short-term market direction is accompanied by relatively subdued volatility."
+    },
+    "VE-P01-WM01": {
+      "module": 4,
+      "section": "Why it matters",
+      "text": "Subdued price fluctuations describe the character of current market conditions rather than the likelihood of further gains."
+    },
+    "VE-P02-MS01": {
+      "module": 4,
+      "section": "Market structure",
+      "text": "Positive short-term market direction is accompanied by elevated volatility."
+    },
+    "VE-P02-WM01": {
+      "module": 4,
+      "section": "Why it matters",
+      "text": "Positive directional conditions can coexist with pronounced price fluctuations and volatility-related uncertainty."
+    },
+    "VE-P03-MS01": {
+      "module": 4,
+      "section": "Market structure",
+      "text": "Short-term market direction is positive despite an exceptionally pronounced volatility environment."
+    },
+    "VE-P03-WM01": {
+      "module": 4,
+      "section": "Why it matters",
+      "text": "Positive market direction alone does not capture the extent of volatility-related uncertainty."
+    },
+    "VE-N01-MS01": {
+      "module": 4,
+      "section": "Market structure",
+      "text": "Short-term market direction is inconclusive within a relatively subdued volatility environment."
+    },
+    "VE-N01-WM01": {
+      "module": 4,
+      "section": "Why it matters",
+      "text": "Subdued volatility does not necessarily establish a clear underlying market direction."
+    },
+    "VE-N02-MS01": {
+      "module": 4,
+      "section": "Market structure",
+      "text": "Elevated volatility accompanies the absence of a clear short-term market direction."
+    },
+    "VE-N02-WM01": {
+      "module": 4,
+      "section": "Why it matters",
+      "text": "Pronounced price fluctuations can occur without establishing a dominant directional pattern."
+    },
+    "VE-N03-MS01": {
+      "module": 4,
+      "section": "Market structure",
+      "text": "Short-term market direction is inconclusive despite exceptionally pronounced volatility."
+    },
+    "VE-N03-WM01": {
+      "module": 4,
+      "section": "Why it matters",
+      "text": "Substantial price variability does not necessarily establish a clear positive or negative market direction."
+    },
+    "VE-B01-MS01": {
+      "module": 4,
+      "section": "Market structure",
+      "text": "Negative short-term market direction is accompanied by relatively subdued volatility."
+    },
+    "VE-B01-WM01": {
+      "module": 4,
+      "section": "Why it matters",
+      "text": "Market weakness does not necessarily involve pronounced price fluctuations."
+    },
+    "VE-B02-MS01": {
+      "module": 4,
+      "section": "Market structure",
+      "text": "Negative short-term market direction is accompanied by elevated volatility."
+    },
+    "VE-B02-WM01": {
+      "module": 4,
+      "section": "Why it matters",
+      "text": "Volatility provides additional context about the character of market weakness without establishing its future development."
+    },
+    "VE-B03-MS01": {
+      "module": 4,
+      "section": "Market structure",
+      "text": "Short-term market weakness is accompanied by exceptionally pronounced volatility."
+    },
+    "VE-B03-WM01": {
+      "module": 4,
+      "section": "Why it matters",
+      "text": "Directional weakness and pronounced volatility describe distinct characteristics of the current market environment."
+    },
+    "VE-ED-WM01": {
+      "module": 4,
+      "section": "Why it matters",
+      "text": "Volatility describes the extent of price variability rather than market direction."
+    },
+    "VE-ED-WM02": {
+      "module": 4,
+      "section": "Why it matters",
+      "text": "Implied volatility reflects option-market expectations of price variability, not the direction of future price movements."
+    },
+    "VE-ED-WM03": {
+      "module": 4,
+      "section": "Why it matters",
+      "text": "Subdued volatility does not eliminate the possibility of significant market losses."
+    },
+    "TD01-VE01-MS01": {
+      "module": 4,
+      "section": "Market structure",
+      "text": "Underlying market conditions have improved within a relatively subdued volatility environment."
+    },
+    "TD01-VE02-MS01": {
+      "module": 4,
+      "section": "Market structure",
+      "text": "Underlying market conditions have improved despite elevated volatility."
+    },
+    "TD01-VE03-MS01": {
+      "module": 4,
+      "section": "Market structure",
+      "text": "Underlying market conditions have improved despite exceptionally pronounced volatility."
+    },
+    "TD02-VE01-MS01": {
+      "module": 4,
+      "section": "Market structure",
+      "text": "Underlying market conditions show no meaningful net change within a relatively subdued volatility environment."
+    },
+    "TD02-VE02-MS01": {
+      "module": 4,
+      "section": "Market structure",
+      "text": "Underlying market conditions show no meaningful net change despite elevated volatility."
+    },
+    "TD02-VE03-MS01": {
+      "module": 4,
+      "section": "Market structure",
+      "text": "Underlying market conditions show no meaningful net change despite exceptionally pronounced volatility."
+    },
+    "TD03-VE01-MS01": {
+      "module": 4,
+      "section": "Market structure",
+      "text": "Underlying market conditions have deteriorated within a relatively subdued volatility environment."
+    },
+    "TD03-VE02-MS01": {
+      "module": 4,
+      "section": "Market structure",
+      "text": "Deterioration in underlying market conditions is accompanied by elevated volatility."
+    },
+    "TD03-VE03-MS01": {
+      "module": 4,
+      "section": "Market structure",
+      "text": "Deterioration in underlying market conditions is accompanied by exceptionally pronounced volatility."
+    },
+    "RA-P01": {
+      "module": 5,
+      "section": "Market structure",
+      "text": "Positive short-term market direction is accompanied by broadly similar directional structures in US and European equities."
+    },
+    "RA-P02": {
+      "module": 5,
+      "section": "Market structure",
+      "text": "Short-term market direction is positive, though directional structures differ meaningfully between US and European equities."
+    },
+    "RA-P03": {
+      "module": 5,
+      "section": "Market structure",
+      "text": "Short-term market direction is positive, while the directional relationship between US and European equities is inconclusive."
+    },
+    "RA-N01": {
+      "module": 5,
+      "section": "Market structure",
+      "text": "US and European equities show broadly similar directional structures, while the short-term market assessment is inconclusive."
+    },
+    "RA-N02": {
+      "module": 5,
+      "section": "Market structure",
+      "text": "Directional structures differ meaningfully between US and European equities, while the short-term market assessment is inconclusive."
+    },
+    "RA-N03": {
+      "module": 5,
+      "section": "Market structure",
+      "text": "Both short-term market direction and the directional relationship between US and European equities are inconclusive."
+    },
+    "RA-B01": {
+      "module": 5,
+      "section": "Market structure",
+      "text": "Negative short-term market direction is accompanied by broadly similar directional structures in US and European equities."
+    },
+    "RA-B02": {
+      "module": 5,
+      "section": "Market structure",
+      "text": "Short-term market direction is negative, though directional structures differ meaningfully between US and European equities."
+    },
+    "RA-B03": {
+      "module": 5,
+      "section": "Market structure",
+      "text": "Short-term market direction is negative, while the directional relationship between US and European equities is inconclusive."
+    },
+    "ME01-WM01": {
+      "module": 6,
+      "section": "Why it matters",
+      "text": "Widespread strength across equity market segments supports the positive directional assessment."
+    },
+    "ME02-WM01": {
+      "module": 6,
+      "section": "Why it matters",
+      "text": "Positive conditions predominate in the overall assessment, with qualifications that limit the case for a stronger reading."
+    },
+    "ME03-WM01": {
+      "module": 6,
+      "section": "Why it matters",
+      "text": "Taken together, the observations provide insufficient support for a predominantly positive or negative assessment."
+    },
+    "ME04-WM01": {
+      "module": 6,
+      "section": "Why it matters",
+      "text": "Negative conditions predominate in the overall assessment, with qualifications that limit the case for a weaker reading."
+    },
+    "ME05-WM01": {
+      "module": 6,
+      "section": "Why it matters",
+      "text": "Widespread weakness across equity market segments supports the negative directional assessment."
+    },
+    "UL-WM01": {
+      "module": 7,
+      "section": "Why it matters",
+      "text": "The available observations leave short-term market direction uncertain."
+    },
+    "UL-WM02": {
+      "module": 7,
+      "section": "Why it matters",
+      "text": "The available observations leave the broader, medium-term market direction uncertain."
+    },
+    "UL-WM03": {
+      "module": 7,
+      "section": "Why it matters",
+      "text": "Short- and medium-term market directions differ, limiting what can be concluded about direction across both periods."
+    },
+    "UL-WM04": {
+      "module": 7,
+      "section": "Why it matters",
+      "text": "Uneven participation limits what can be concluded about how widely the directional assessment applies across equity market segments."
+    },
+    "UL-WM05": {
+      "module": 7,
+      "section": "Why it matters",
+      "text": "The evidence leaves it unclear how closely US and European equity markets align in direction."
+    },
+    "UL-WM06": {
+      "module": 7,
+      "section": "Why it matters",
+      "text": "Differences in the timing of completed US and European equity sessions limit how directly the two markets can be compared."
+    },
+    "UL-WM07": {
+      "module": 7,
+      "section": "Why it matters",
+      "text": "A comparison of regional reactions requires a completed equity session in both regions after the development."
+    },
+    "UL-WM08": {
+      "module": 7,
+      "section": "Why it matters",
+      "text": "The available observations leave market direction uncertain over both the short and medium term."
+    },
+    "DM-DIR01": {
+      "module": 8,
+      "section": "Developments to monitor",
+      "text": "Do the short- and medium-term assessments continue to point in the same direction?"
+    },
+    "DM-DIR02": {
+      "module": 8,
+      "section": "Developments to monitor",
+      "text": "Does a clearer short-term direction emerge, and how does it compare with the medium-term direction?"
+    },
+    "DM-DIR03": {
+      "module": 8,
+      "section": "Developments to monitor",
+      "text": "Does the short-term direction move closer to the medium-term direction, or do they continue to differ?"
+    },
+    "DM-DIR04": {
+      "module": 8,
+      "section": "Developments to monitor",
+      "text": "Does the medium-term structure develop a clearer direction, and how does it compare with the short-term assessment?"
+    },
+    "DM-DIR05": {
+      "module": 8,
+      "section": "Developments to monitor",
+      "text": "Does a clearer direction emerge in either the short or medium term?"
+    },
+    "DM-TD01": {
+      "module": 8,
+      "section": "Developments to monitor",
+      "text": "Does the improvement in underlying conditions continue over subsequent completed sessions?"
+    },
+    "DM-TD02": {
+      "module": 8,
+      "section": "Developments to monitor",
+      "text": "Do underlying conditions deteriorate further over subsequent completed sessions, or does the assessment stabilize?"
+    },
+    "DM-MP01": {
+      "module": 8,
+      "section": "Developments to monitor",
+      "text": "Does strength or weakness become more widespread across equity market segments?"
+    },
+    "DM-MP02": {
+      "module": 8,
+      "section": "Developments to monitor",
+      "text": "Do headline direction and the pattern across equity market segments continue to give contrasting readings?"
+    },
+    "DM-VE01": {
+      "module": 8,
+      "section": "Developments to monitor",
+      "text": "Does volatility ease, stay near its current level, or become more pronounced?"
+    },
+    "DM-RA01": {
+      "module": 8,
+      "section": "Developments to monitor",
+      "text": "Do subsequent completed sessions clarify how closely US and European equity markets align in direction?"
+    }
+  }
+}
