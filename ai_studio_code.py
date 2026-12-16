@@ -940,6 +940,98 @@ with st.expander("Closing Price Validation", expanded=False):
         comparisons.append(closing_price_diagnostic(sym, expected.isoformat(), reference.isoformat(), float(history.iloc[-1])))
     st.dataframe(pd.DataFrame(comparisons), hide_index=True, use_container_width=True)
 
+# Historical recovery validation: isolated from production signal calculations.
+@st.cache_data(ttl=3600)
+def historical_recovery_validation(sym, label, is_vix, expected_iso, daily):
+  summary = {"Ticker": sym, "Requested sessions": 30, "Compared": 0,
+             "Median abs bp": None, "P95 abs bp": None, "Max abs bp": None,
+             "Daily mismatches": 0, "Weekly mismatches": 0, "Status": ""}
+  details = []
+  try:
+    european = label.startswith("DAX") or label == "Euro Stoxx 50"
+    zone = "Europe/Berlin" if european else ("America/Chicago" if is_vix else "America/New_York")
+    cal = xcals.get_calendar("XETR" if label.startswith("DAX") else ("XPAR" if european else "XNYS"))
+    end_day = pd.Timestamp(expected_iso)
+    sessions = cal.sessions_in_range((end_day-pd.Timedelta(days=55)).date(),end_day.date())[-30:]
+    daily = daily.copy()
+    daily.index = pd.DatetimeIndex(daily.index).tz_localize(None).normalize()
+    daily = daily[~daily.index.duplicated(keep="last")].sort_index()
+    frame = yf.Ticker(sym).history(start=str(sessions[0].date()),
+        end=str((end_day+pd.Timedelta(days=1)).date()),interval="5m",
+        auto_adjust=False,raise_errors=True,timeout=15)
+    bars = extract_close(frame,sym)
+    if bars.empty or bars.index.tz is None:
+      raise ValueError("No timezone-aware intraday history")
+    bars.index = bars.index.tz_convert(zone)
+    for session in sessions:
+      day = pd.Timestamp(session.date())
+      row = {"Ticker":sym,"Session":str(day.date()),"Status":"","Abs bp":None,
+             "Daily mismatch":None,"Weekly mismatch":None}
+      details.append(row)
+      if day not in daily.index:
+        row["Status"] = "Daily reference missing"
+        continue
+      start = cal.session_open(session).tz_convert(zone)
+      end = cal.session_close(session).tz_convert(zone)
+      if is_vix:
+        end += pd.Timedelta(minutes=15)
+      grid = pd.date_range(start,end-pd.Timedelta(minutes=5),freq="5min")
+      if grid.empty or not grid.isin(bars.index).all():
+        row["Status"] = "Incomplete session grid"
+        continue
+      reference = float(daily.loc[day])
+      candidate = float(bars.loc[grid[-1]])
+      hist = daily.loc[:day].copy()
+      weekly = hist.resample("W-FRI").last().dropna()
+      if len(hist) < 21 or len(weekly) < 21:
+        row["Status"] = "Insufficient EMA history"
+        continue
+      # Replace only this session, never introduce future observations.
+      alternative = hist.copy()
+      alternative.iloc[-1] = candidate
+      def signals(series):
+        d = float(series.ewm(span=21,adjust=False,min_periods=21).mean().iloc[-1])
+        w = float(series.resample("W-FRI").last().dropna().ewm(span=21,adjust=False,min_periods=21).mean().iloc[-1])
+        p = float(series.iloc[-1])
+        return trend_signal(p,d,is_vix),trend_signal(p,w,is_vix)
+      original, recovered = signals(hist), signals(alternative)
+      row.update({"Status":"Compared","Daily close":reference,"5m close":candidate,
+                  "Final bar":str(grid[-1]),"Signed bp":10000*(candidate/reference-1),
+                  "Abs bp":abs(10000*(candidate/reference-1)),
+                  "Daily mismatch":original[0]!=recovered[0],
+                  "Weekly mismatch":original[1]!=recovered[1]})
+    valid = [x for x in details if x["Status"] == "Compared"]
+    summary["Compared"] = len(valid)
+    if valid:
+      errors = [x["Abs bp"] for x in valid]
+      summary.update({"Median abs bp":round(float(np.median(errors)),3),
+                      "P95 abs bp":round(float(np.percentile(errors,95)),3),
+                      "Max abs bp":round(float(max(errors)),3),
+                      "Daily mismatches":sum(x["Daily mismatch"] for x in valid),
+                      "Weekly mismatches":sum(x["Weekly mismatch"] for x in valid)})
+    summary["Status"] = "Complete" if len(valid)==30 else "Partial coverage"
+  except Exception as exc:
+    summary["Status"] = f"{type(exc).__name__}: {str(exc)[:200]}"
+  return summary, details
+
+with st.expander("Historical Recovery Validation", expanded=False):
+  st.caption("Diagnostic only. Up to 30 completed sessions per instrument. Same-provider daily reference versus complete five-minute session grid; not independent official-close verification. Historical EMA comparisons replace one session at a time. No live signals or exports are modified.")
+  if st.button("Run historical recovery validation",key="run_historical_recovery_validation"):
+    summaries, observations = [], []
+    with st.spinner("Checking historical recovery accuracy for all instruments..."):
+      for label,sym,is_vix in indices_to_track:
+        expected = expected_session(label)
+        if expected is None:
+          summaries.append({"Ticker":sym,"Status":"Calendar unavailable","Compared":0})
+          continue
+        summary, detail = historical_recovery_validation(sym,label,is_vix,expected.isoformat(),extract_close(trend_history,sym))
+        summaries.append(summary)
+        observations.extend(detail)
+    st.dataframe(pd.DataFrame(summaries),hide_index=True,use_container_width=True)
+    if observations:
+      st.caption("Session-level comparisons and exclusions")
+      st.dataframe(pd.DataFrame(observations),hide_index=True,use_container_width=True)
+
 with st.expander("Detailed Trend Matrix", expanded=False):
   st.dataframe(pd.DataFrame(table_rows),hide_index=True,use_container_width=True)
 st.warning("Legacy sentiment, A/D and exchange breadth panels are withheld pending data integrity corrections. They are not included in the Trend Monitor.")
