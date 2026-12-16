@@ -35,6 +35,13 @@ st.markdown(
 <style>
     .stApp {background:#050D1C;color:#F1F5F9;}
     [data-testid="stSidebar"] {background:#071D40;}
+    [data-testid="stSidebar"] li,[data-testid="stSidebar"] span,[data-testid="stSidebar"] p {color:#F1F5F9;}
+    [data-testid="stSidebar"] a {color:#9BDFFF !important;}
+    [data-testid="stHeader"] {background:#050D1C !important;color:#F1F5F9;}
+    [data-testid="stHeader"] button {color:#F1F5F9 !important;}
+    [data-testid="stMetric"] {background:linear-gradient(135deg,rgba(13,40,74,.95),rgba(7,29,64,.88));border:1px solid #244467;border-radius:16px;padding:18px 22px;}
+    [data-testid="stMetricValue"] {font-size:2.4rem;font-weight:600;}
+    [data-testid="stCaptionContainer"] p {color:#9BB9D7 !important;}
     .stApp h1,.stApp h2,.stApp h3,.stApp p,.stApp label,[data-testid="stMetricValue"] {color:#F1F5F9;}
     [data-testid="stDownloadButton"] button, [data-testid="stButton"] button {
       background:#0866D9 !important;color:#FFFFFF !important;border:1px solid #22DFF5 !important;
@@ -620,24 +627,35 @@ def instagram_png(rows):
   im = ImageOps.fit(Image.open(bg).convert("RGB"), (1080,1350)) if bg.exists() else Image.new("RGB",(1080,1350),"#050D1C")
   im = Image.blend(im, Image.new("RGB",im.size,"#050D1C"),0.42)
   d = ImageDraw.Draw(im)
-  def txt(x,y,t,size=28,fill="#F1F5F9",anchor=None):
-    d.text((x,y),t,font=brand_font(size),fill=fill,anchor=anchor)
+  def txt(x,y,t,size=28,fill="#F1F5F9",anchor=None,bold=False):
+    font=brand_font(size)
+    if bold:
+      for p in (assets / "Inter-SemiBold.ttf", Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")):
+        if p.exists():
+          font=ImageFont.truetype(str(p),size)
+          break
+    d.text((x,y),t,font=font,fill=fill,anchor=anchor)
   logo = assets / "AS_Logo.webp"
   if logo.exists():
     mark = Image.open(logo).convert("RGBA")
     mark = mark.crop(mark.getbbox())
-    mark.thumbnail((220,110))
+    mark.thumbnail((190,95))
     im.paste(mark,(54,40),mark)
   else:
     txt(54,45,"Arctic.Signals",38,"#22DFF5")
-  txt(54,155,"Market Trend Monitor",48)
+  txt(54,155,"Market Trend Monitor",46,bold=True)
   dates = sorted(set(row[5] for row in rows if row[5] != "Unavailable"))
   observation = " / ".join(dates) if len(dates)<=2 else dates[0]+" to "+dates[-1]
-  txt(54,218,"Data dates: "+(observation or "Unavailable"),24,"#9BB9D7")
-  for x,n,v,title in [(54,daily_above,daily_valid,"Daily participation"),(555,weekly_above,weekly_valid,"Weekly participation")]:
+  if len(dates)==1:
+    try:
+      observation=datetime.date.fromisoformat(dates[0]).strftime("%A, %d %B %Y")
+    except ValueError:
+      pass
+  txt(54,218,"Data: "+(observation or "Unavailable"),24,"#9BB9D7")
+  for x,n,v,title in [(54,daily_above,daily_valid,"Above 21-day EMA"),(555,weekly_above,weekly_valid,"Above 21-week EMA")]:
     d.rounded_rectangle((x,270,x+471,390),radius=20,fill="#071D40",outline="#244467",width=2)
     txt(x+22,285,title,25,"#9BB9D7")
-    txt(x+22,325,participation(n,v),38)
+    txt(x+22,322,participation(n,v),43,bold=True)
   txt(60,420,"Instrument",25,"#9BB9D7")
   txt(770,420,"21D EMA",25,"#9BB9D7", "mt")
   txt(950,420,"21W EMA",25,"#9BB9D7", "mt")
@@ -653,6 +671,7 @@ def instagram_png(rows):
         shade = tuple(min(255,int(v*factor+30)) for v in rgb)
         d.ellipse((x-radius,y+25-radius,x+radius,y+25+radius),fill=shade)
       d.ellipse((x-8,y+14,x-2,y+20),fill=tuple(int(v*.45+255*.55) for v in rgb))
+  d.rounded_rectangle((38,1090,1042,1307),radius=16,fill="#050D1C")
   txt(54,1100,"Equities: green above EMA · red below · yellow equal",22)
   txt(54,1132,"VIX: green / yellow below 20; light red / red at or above 20",21)
   txt(54,1164,"VIX: green/light red below EMA; yellow/red at or above.",21)
@@ -673,7 +692,7 @@ a.metric("Daily equity participation", participation(daily_above,daily_valid))
 b.metric("Weekly equity participation", participation(weekly_above,weekly_valid))
 st.caption(f"Coverage: daily {daily_valid}/10 · weekly {weekly_valid}/10 · excludes VIX; includes EWG.")
 rows_html = "".join(f'<tr><td>{label}</td><td style="color:{colors[dc]}"><span class="as-light" style="--signal:{colors[dc]}"></span>{dr}</td><td style="color:{colors[wc]}"><span class="as-light" style="--signal:{colors[wc]}"></span>{wr}</td><td>{date}</td></tr>' for label,dc,dr,wc,wr,date in monitor_rows)
-st.markdown('<div style="overflow-x:auto"><table class="as-monitor" style="width:100%;background:#071D40;color:#F1F5F9;border-collapse:collapse"><thead><tr><th>Instrument</th><th>Daily</th><th>Weekly</th><th>Data date</th></tr></thead><tbody>'+rows_html+'</tbody></table></div>',unsafe_allow_html=True)
+st.markdown('<div style="overflow-x:auto"><table class="as-monitor" style="width:100%;background:#071D40;color:#F1F5F9;border-collapse:collapse"><thead><tr><th>Instrument</th><th>21D EMA</th><th>21W EMA</th><th>Data date</th></tr></thead><tbody>'+rows_html+'</tbody></table></div>',unsafe_allow_html=True)
 st.caption("VIX: green = below 20 and EMA; yellow = below 20 but at/above EMA; light red = at/above 20 but below EMA; red = at/above both. Grey = unavailable.")
 st.caption("Instagram preview — signal-only draft; publication rights and financial validation pending.")
 try:
