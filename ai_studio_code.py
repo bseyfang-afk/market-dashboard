@@ -832,6 +832,56 @@ with st.expander("Intraday Retrieval Diagnostics", expanded=False):
     else:
       st.warning("No expected sessions available for intraday diagnostics.")
 
+@st.cache_data(ttl=300)
+def closing_price_diagnostic(sym, expected_iso, reference_iso, daily_reference):
+  result = {"Ticker": sym, "Reference session": reference_iso,
+            "Daily reference close": daily_reference, "5m reference close": None,
+            "Reference difference (bp)": None, "Reference final bar": "",
+            "Expected session": expected_iso, "Candidate close": None,
+            "Candidate final bar": "", "Candidate bars": 0, "Status": ""}
+  try:
+    start = (pd.Timestamp(reference_iso)-pd.Timedelta(days=1)).strftime("%Y-%m-%d")
+    end = (pd.Timestamp(expected_iso)+pd.Timedelta(days=1)).strftime("%Y-%m-%d")
+    frame = yf.Ticker(sym).history(start=start, end=end, interval="5m",
+                                  auto_adjust=False, raise_errors=True, timeout=10)
+    close = extract_close(frame, sym)
+    if close.empty or close.index.tz is None:
+      result["Status"] = "No valid timezone-aware observations"
+      return result
+    ref = close[close.index.date == pd.Timestamp(reference_iso).date()]
+    candidate = close[close.index.date == pd.Timestamp(expected_iso).date()]
+    if not ref.empty:
+      result["5m reference close"] = float(ref.iloc[-1])
+      result["Reference final bar"] = str(ref.index[-1])
+      if daily_reference is not None and daily_reference > 0:
+        result["Reference difference (bp)"] = round(10000*(float(ref.iloc[-1])/daily_reference-1), 4)
+    if not candidate.empty:
+      result["Candidate close"] = float(candidate.iloc[-1])
+      result["Candidate final bar"] = str(candidate.index[-1])
+      result["Candidate bars"] = len(candidate)
+    result["Status"] = "Comparison available; close not verified" if not ref.empty and not candidate.empty and daily_reference is not None else "Incomplete comparison"
+  except Exception as exc:
+    result["Status"] = f"{type(exc).__name__}: {str(exc)[:300]}"
+  return result
+
+with st.expander("Closing Price Validation", expanded=False):
+  st.caption("Diagnostic only: last available five-minute bar versus previous completed daily close. Final bar timing and official closing prices require independent verification. No observations are merged.")
+  if st.button("Compare closing prices", key="compare_closing_prices"):
+    comparisons = []
+    with st.spinner("Comparing closing observations for all instruments..."):
+      for label, sym, _ in indices_to_track:
+        expected = expected_session(label)
+        if expected is None:
+          continue
+        history = extract_close(trend_history, sym)
+        history = history[history.index.date < expected]
+        if history.empty:
+          comparisons.append({"Ticker": sym, "Status": "No daily reference"})
+          continue
+        reference = history.index[-1].date()
+        comparisons.append(closing_price_diagnostic(sym, expected.isoformat(), reference.isoformat(), float(history.iloc[-1])))
+    st.dataframe(pd.DataFrame(comparisons), hide_index=True, use_container_width=True)
+
 with st.expander("Detailed Trend Matrix", expanded=False):
   st.dataframe(pd.DataFrame(table_rows),hide_index=True,use_container_width=True)
 st.warning("Legacy sentiment, A/D and exchange breadth panels are withheld pending data integrity corrections. They are not included in the Trend Monitor.")
