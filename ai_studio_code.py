@@ -797,33 +797,75 @@ def instagram_png(rows):
   for x,n,v,title in [(54,daily_above,daily_valid,"Above 21-day EMA"),(555,weekly_above,weekly_valid,"Above 21-week EMA")]:
     d.rounded_rectangle((x,270,x+471,390),radius=20,fill="#0D284A",outline="#244467",width=2)
     d.line((x+24,272,x+447,272),fill="#456789",width=2)
-    txt(x+22,285,title,25,"#9BB9D7")
+    txt(x+22,285,"Equities "+title.lower(),23,"#9BB9D7")
     if v == 10:
-      txt(x+22,316,f"{100*n/10:.0f}%",48,bold=True)
+      txt(x+22,316,f"{100*n/10:.0f}%",52,bold=True)
       txt(x+449,345,f"{n} of 10",23,"#9BB9D7","rm")
     else:
       txt(x+22,329,participation(n,v),29,bold=True)
-  txt(60,420,"Instrument",25,"#9BB9D7")
+  txt(60,420,"Instrument",25,"#9BB9D7","lt")
   txt(770,420,"21D EMA",25,"#9BB9D7", "mt")
   txt(950,420,"21W EMA",25,"#9BB9D7", "mt")
+  # Rendering only: signal categories and financial calculations remain unchanged.
+  from PIL import ImageFilter
+  def signal_light(x,y,c,radius=17):
+    scale = 3
+    size = 64*scale
+    center = size/2
+    rad = radius*scale
+    rgb = tuple(int(colors[c][j:j+2],16) for j in (1,3,5))
+    dark = {"red":(151,30,47),"light red":(174,85,90)}.get(c,tuple(int(v*.48) for v in rgb))
+    glow = Image.new("RGBA",(size,size))
+    ImageDraw.Draw(glow).ellipse((center-rad,center-rad,center+rad,center+rad),fill=(*rgb,100))
+    glow = glow.filter(ImageFilter.GaussianBlur(4*scale))
+    face = Image.new("RGBA",(size,size))
+    pix = face.load()
+    for py in range(size):
+      for px in range(size):
+        dx,dy = (px-center)/rad,(py-center)/rad
+        if dx*dx+dy*dy <= 1:
+          t = min(1,((dx+.35)**2+(dy+.4)**2)**.5/1.45)
+          if t < .45:
+            k = t/.45
+            shade = tuple(int((v*.65+255*.35)*(1-k)+v*k) for v in rgb)
+          else:
+            k = (t-.45)/.55
+            shade = tuple(int(v*(1-k)+b*k) for v,b in zip(rgb,dark))
+          pix[px,py] = (*shade,255)
+    face_draw = ImageDraw.Draw(face)
+    face_draw.ellipse((center-rad,center-rad,center+rad,center+rad),outline=(*rgb,210),width=scale)
+    face_draw.ellipse((center-8*scale,center-10*scale,center+1*scale,center-5*scale),fill=(255,255,255,105))
+    tile = Image.alpha_composite(glow,face).resize((64,64),Image.Resampling.LANCZOS)
+    im.paste(tile,(x-32,y-32),tile)
   for i,(label,dc,dr,wc,wr,date) in enumerate(rows):
     y=458+i*57
     d.rounded_rectangle((54,y,1026,y+50),radius=10,fill="#0D284A")
-    txt(70,y+25,label+(" *" if quality[label][0].startswith("Recovered") else ""),27,anchor="lm")
-    for x,c,relation in [(770,dc,dr),(950,wc,wr)]:
-      rgb = tuple(int(colors[c][j:j+2],16) for j in (1,3,5))
-      d.ellipse((x-21,y+4,x+21,y+46),fill=tuple(int(v*.25+12) for v in rgb))
-      for radius in range(16,0,-1):
-        factor = 0.65 + 0.35*(1-radius/16)
-        shade = tuple(min(255,int(v*factor+30)) for v in rgb)
-        d.ellipse((x-radius,y+25-radius,x+radius,y+25+radius),fill=shade)
-      d.ellipse((x-8,y+14,x-2,y+20),fill=tuple(int(v*.45+255*.55) for v in rgb))
-  d.rounded_rectangle((38,1090,1042,1307),radius=16,fill="#050D1C")
-  txt(54,1100,"Equities: green = above · red = below · yellow = equal",22)
-  txt(54,1132,"VIX below 20: green below EMA · yellow at/above",21)
-  txt(54,1164,"VIX 20 or higher: light red below EMA · red at/above",21)
-  txt(54,1196,"Yahoo Finance · * provisional close · developing week",21,"#9BB9D7")
-  txt(54,1228,f"Coverage D {daily_valid}/10 · W {weekly_valid}/10 · grey = not current",21,"#9BB9D7")
+    txt(70,y+25,label,27,anchor="lm")
+    if quality[label][0].startswith("Recovered"):
+      label_width = d.textlength(label,font=brand_font(27))
+      txt(78+int(label_width),y+22,"*",21,"#9BB9D7",anchor="lm")
+    for x,c in [(770,dc),(950,wc)]:
+      signal_light(x,y+25,c)
+  panel = Image.new("RGBA",im.size)
+  ImageDraw.Draw(panel).rounded_rectangle((38,1090,1042,1307),radius=16,fill=(5,13,28,225),outline=(36,68,103,180),width=1)
+  im.paste(panel,(0,0),panel)
+  def legend(x,y,c,label):
+    d.ellipse((x,y+5,x+15,y+20),fill=colors[c])
+    txt(x+23,y,label,20)
+  txt(54,1100,"Equities",20,bold=True)
+  legend(200,1100,"green","Above EMA")
+  legend(460,1100,"red","Below EMA")
+  legend(720,1100,"yellow","Equal")
+  d.line((54,1130,1026,1130),fill="#244467",width=1)
+  txt(54,1137,"VIX < 20",20,bold=True)
+  legend(240,1137,"green","Below EMA")
+  legend(600,1137,"yellow","At/above EMA")
+  txt(54,1167,"VIX 20+",20,bold=True)
+  legend(240,1167,"light red","Below EMA")
+  legend(600,1167,"red","At/above EMA")
+  d.line((54,1197,1026,1197),fill="#244467",width=1)
+  txt(54,1204,"Yahoo Finance · * provisional close · developing week",20,"#9BB9D7")
+  txt(54,1232,f"Equity coverage: D {daily_valid}/10 · W {weekly_valid}/10 · grey = withheld",20,"#9BB9D7")
   txt(54,1270,"Less noise. More signal.",28,"#22DFF5")
   txt(1026,1320,"DRAFT · NOT FOR PUBLICATION",19,"#FBBF24","ra")
   out=BytesIO()
