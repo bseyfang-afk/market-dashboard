@@ -916,9 +916,43 @@ st.caption("VIX: green = below 20 and EMA; yellow = below 20 but at/above EMA; l
 st.caption("Reference calendars: XNYS (US, including VIX), XETR (DAX), XPAR (Euro Stoxx 50 proxy); 30-minute close buffer. Recovery requires complete reference regular-session grid; provisional margins apply.")
 if any(v[0] != "Current" for v in quality.values()):
   st.markdown('<div style="background:#302510;color:#FBBF24;padding:12px;border-radius:8px">Provisional or incomplete data — grey signals excluded; do not publish.</div>',unsafe_allow_html=True)
+# Publication gate: fail closed until independent validation and rights are documented.
+# These release controls are deliberately not user-overridable.
+publication_rights_verified = False
+financial_validation_approved = False
+provisional_publication_approved = False
+def publication_checks(rows, details, png_bytes):
+  expected_count = 11
+  checks = []
+  def add(name, passed, detail):
+    checks.append({"Check":name,"Result":"Pass" if passed else "Blocked","Detail":detail})
+  complete = len(rows)==expected_count and len(details)==expected_count and len({r[0] for r in rows})==expected_count
+  add("Instrument coverage",complete,"11 distinct instruments required")
+  fresh = complete and all(r["Expected session"] not in ("Unknown","None") and r["Data date"]==r["Expected session"] and r["Data quality"] in ("Current","Recovered","Recovered / uncertain") for r in details)
+  add("Completed session freshness",fresh,"Each instrument must match its expected session")
+  valid = complete and all(r[1]!="grey" and r[3]!="grey" for r in rows) and daily_valid==10 and weekly_valid==10
+  add("Signal coverage and confidence",valid,"All 22 signals required; existing recovery guards apply")
+  provisional = sum(r["Data quality"].startswith("Recovered") for r in details)
+  add("Provisional closes",provisional==0 or provisional_publication_approved,f"{provisional} recovered instruments; provisional publication policy not approved")
+  add("Financial validation",financial_validation_approved,"Independent validation and release sign-off pending")
+  add("Publication rights",publication_rights_verified,"Documented redistribution rights required")
+  try:
+    with Image.open(BytesIO(png_bytes)) as check_image:
+      image_ok = check_image.format=="PNG" and check_image.size==(1080,1350)
+      check_image.verify()
+  except Exception:
+    image_ok = False
+  add("Export file integrity",image_ok,"PNG, 1080 × 1350; visual/content review remains manual")
+  return checks
+
 st.caption("Instagram preview — signal-only draft; publication rights and financial validation pending.")
 try:
   png = instagram_png(monitor_rows)
+  checks = publication_checks(monitor_rows, table_rows, png)
+  with st.expander("Publication Readiness Gate", expanded=True):
+    st.warning("DRAFT ONLY — publication is blocked." if any(x["Result"]!="Pass" for x in checks) else "Technical checks passed — manual editorial approval still required. Draft only.")
+    st.dataframe(pd.DataFrame(checks), hide_index=True, use_container_width=True)
+    st.caption("No automatic publishing or watermark removal. Editorial approval is required after all release controls are cleared.")
   st.download_button("Download Instagram draft (1080 × 1350)", png, file_name="arctic-signals-trend-draft.png", mime="image/png")
   with st.expander("Instagram preview"):
     left, center, right = st.columns([1, 4, 1])
