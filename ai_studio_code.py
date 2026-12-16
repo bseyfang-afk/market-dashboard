@@ -241,9 +241,9 @@ def get_asset_tickers(use_futures=False):
       "Dow Jones Trans. (DJT)": "^DJT",
       "Dow Jones Util. (DJU)": "^DJU",
       "Nasdaq 100 (NDX)": ndx,
-      "DAX 40 (Germany)": "^GDAXI",
+      "DAX 40 (EUR)": "^GDAXI",
       "Euro Stoxx 50 (EU50)": "^STOXX50E",
-      "EWG (DAX ETF)": "EWG",
+      "Germany ETF (USD)": "EWG",
       "SKEW Index": "^SKEW",
       
       # --- LIVE UNBLOCKABLE BREADTH CONNECTIONS ---
@@ -551,9 +551,9 @@ indices_to_track = [
     ("Dow Industrials", tickers_map["Dow Jones Ind. (DJI)"], False),
     ("Dow Transports", tickers_map["Dow Jones Trans. (DJT)"], False),
     ("Dow Utilities", tickers_map["Dow Jones Util. (DJU)"], False),
-    ("DAX 40 (Germany)", tickers_map["DAX 40 (Germany)"], False),
+    ("DAX 40 (EUR)", tickers_map["DAX 40 (EUR)"], False),
     ("Euro Stoxx 50", tickers_map["Euro Stoxx 50 (EU50)"], False),
-    ("EWG (Germany ETF)", tickers_map["EWG (DAX ETF)"], False),
+    ("Germany ETF (USD)", tickers_map["Germany ETF (USD)"], False),
 ]
 
 
@@ -785,7 +785,7 @@ def instagram_png(rows):
     im.paste(mark,(54,40),mark)
   else:
     txt(54,45,"Arctic.Signals",38,"#22DFF5")
-  txt(54,155,"Market Trend Monitor",46,bold=True)
+  txt(54,155,"Market Trend Monitor",48,bold=True)
   dates = sorted(set(row[5] for row in rows if row[5] != "Unavailable"))
   observation = " / ".join(dates) if len(dates)<=2 else dates[0]+" to "+dates[-1]
   if len(dates)==1:
@@ -795,9 +795,14 @@ def instagram_png(rows):
       pass
   txt(54,218,"Data: "+(observation or "Unavailable"),24,"#9BB9D7")
   for x,n,v,title in [(54,daily_above,daily_valid,"Above 21-day EMA"),(555,weekly_above,weekly_valid,"Above 21-week EMA")]:
-    d.rounded_rectangle((x,270,x+471,390),radius=20,fill="#071D40",outline="#244467",width=2)
+    d.rounded_rectangle((x,270,x+471,390),radius=20,fill="#0D284A",outline="#244467",width=2)
+    d.line((x+24,272,x+447,272),fill="#456789",width=2)
     txt(x+22,285,title,25,"#9BB9D7")
-    txt(x+22,322,participation(n,v),43,bold=True)
+    if v == 10:
+      txt(x+22,316,f"{100*n/10:.0f}%",48,bold=True)
+      txt(x+449,345,f"{n} of 10",23,"#9BB9D7","rm")
+    else:
+      txt(x+22,329,participation(n,v),29,bold=True)
   txt(60,420,"Instrument",25,"#9BB9D7")
   txt(770,420,"21D EMA",25,"#9BB9D7", "mt")
   txt(950,420,"21W EMA",25,"#9BB9D7", "mt")
@@ -814,10 +819,10 @@ def instagram_png(rows):
         d.ellipse((x-radius,y+25-radius,x+radius,y+25+radius),fill=shade)
       d.ellipse((x-8,y+14,x-2,y+20),fill=tuple(int(v*.45+255*.55) for v in rgb))
   d.rounded_rectangle((38,1090,1042,1307),radius=16,fill="#050D1C")
-  txt(54,1100,"Equities: green above EMA · red below · yellow equal",22)
-  txt(54,1132,"VIX: green / yellow below 20; light red / red at or above 20",21)
-  txt(54,1164,"VIX: green/light red below EMA; yellow/red at or above.",21)
-  txt(54,1196,"Yahoo Finance · * provisional 5m close · developing week",21,"#9BB9D7")
+  txt(54,1100,"Equities: green = above · red = below · yellow = equal",22)
+  txt(54,1132,"VIX below 20: green below EMA · yellow at/above",21)
+  txt(54,1164,"VIX 20 or higher: light red below EMA · red at/above",21)
+  txt(54,1196,"Yahoo Finance · * provisional close · developing week",21,"#9BB9D7")
   txt(54,1228,f"Coverage D {daily_valid}/10 · W {weekly_valid}/10 · grey = not current",21,"#9BB9D7")
   txt(54,1270,"Less noise. More signal.",28,"#22DFF5")
   txt(1026,1320,"DRAFT · NOT FOR PUBLICATION",19,"#FBBF24","ra")
@@ -832,7 +837,7 @@ def participation(n, valid):
 a,b = st.columns(2)
 a.metric("Daily equity participation", participation(daily_above,daily_valid))
 b.metric("Weekly equity participation", participation(weekly_above,weekly_valid))
-st.caption(f"Coverage: daily {daily_valid}/10 · weekly {weekly_valid}/10 · excludes VIX; includes EWG.")
+st.caption(f"Coverage: daily {daily_valid}/10 · weekly {weekly_valid}/10 · excludes VIX; includes EWG (MSCI Germany exposure in USD, not the DAX).")
 rows_html = "".join(f'<tr><td>{label}</td><td style="color:{colors[dc]}"><span class="as-light" style="--signal:{colors[dc]}"></span>{dr}</td><td style="color:{colors[wc]}"><span class="as-light" style="--signal:{colors[wc]}"></span>{wr}</td><td>{date}</td><td>{quality[label][0]}</td></tr>' for label,dc,dr,wc,wr,date in monitor_rows)
 st.markdown('<div style="overflow-x:auto"><table class="as-monitor" style="width:100%;background:#071D40;color:#F1F5F9;border-collapse:collapse"><thead><tr><th>Instrument</th><th>21D EMA</th><th>21W EMA</th><th>Data date</th><th>Quality</th></tr></thead><tbody>'+rows_html+'</tbody></table></div>',unsafe_allow_html=True)
 st.caption("VIX: green = below 20 and EMA; yellow = below 20 but at/above EMA; light red = at/above 20 but below EMA; red = at/above both. Grey = stale, unavailable or unverified.")
