@@ -797,7 +797,7 @@ def instagram_png(rows):
   for x,n,v,title in [(54,daily_above,daily_valid,"Above 21-day EMA"),(555,weekly_above,weekly_valid,"Above 21-week EMA")]:
     d.rounded_rectangle((x,270,x+471,390),radius=20,fill="#0D284A",outline="#244467",width=2)
     d.line((x+24,272,x+447,272),fill="#456789",width=2)
-    txt(x+22,285,"Equities "+title.lower(),23,"#9BB9D7")
+    txt(x+22,285,"Equities "+title.lower().replace("ema","EMA"),23,"#9BB9D7")
     if v == 10:
       txt(x+22,316,f"{100*n/10:.0f}%",52,bold=True)
       txt(x+449,345,f"{n} of 10",23,"#9BB9D7","rm")
@@ -808,7 +808,36 @@ def instagram_png(rows):
   txt(950,420,"21W EMA",25,"#9BB9D7", "mt")
   # Rendering only: signal categories and financial calculations remain unchanged.
   from PIL import ImageFilter
-  def signal_light(x,y,c,radius=17):
+  def signal_light(x,y,c,radius=17,shape="rounded_rectangle"):
+    if shape == "rounded_rectangle":
+      scale = 3
+      size = 64*scale
+      rgb = tuple(int(colors[c][j:j+2],16) for j in (1,3,5))
+      dark = tuple(int(v*.62) for v in rgb)
+      bounds = tuple(v*scale for v in (10,19,54,45))
+      mask = Image.new("L",(size,size))
+      ImageDraw.Draw(mask).rounded_rectangle(bounds,radius=6*scale,fill=255)
+      glow = Image.new("RGBA",(size,size))
+      ImageDraw.Draw(glow).rounded_rectangle(bounds,radius=6*scale,fill=(*rgb,65))
+      glow = glow.filter(ImageFilter.GaussianBlur(3*scale))
+      face = Image.new("RGBA",(size,size))
+      draw = ImageDraw.Draw(face)
+      for py in range(19*scale,45*scale+1):
+        t = (py-19*scale)/(26*scale)
+        if t < .4:
+          k = t/.4
+          shade = tuple(int((v*.72+255*.28)*(1-k)+v*k) for v in rgb)
+        else:
+          k = (t-.4)/.6
+          shade = tuple(int(v*(1-k)+b*k) for v,b in zip(rgb,dark))
+        draw.line((10*scale,py,54*scale,py),fill=(*shade,255))
+      draw.rounded_rectangle(bounds,radius=6*scale,outline=(*rgb,255),width=scale)
+      draw.line((17*scale,23*scale,47*scale,23*scale),fill=tuple(int(v*.55+255*.45) for v in rgb)+(255,),width=scale)
+      face.putalpha(mask)
+      tile = Image.alpha_composite(glow,face).resize((64,64),Image.Resampling.LANCZOS)
+      im.paste(tile,(x-32,y-32),tile)
+      return
+    # Original circular renderer retained for reversible design comparison.
     scale = 3
     size = 64*scale
     center = size/2
