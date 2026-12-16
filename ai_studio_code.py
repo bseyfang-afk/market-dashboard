@@ -950,7 +950,18 @@ try:
   png = instagram_png(monitor_rows)
   checks = publication_checks(monitor_rows, table_rows, png)
   with st.expander("Publication Readiness Gate", expanded=True):
-    st.warning("DRAFT ONLY — publication is blocked." if any(x["Result"]!="Pass" for x in checks) else "Technical checks passed — manual editorial approval still required. Draft only.")
+    passed_count = sum(x["Result"] == "Pass" for x in checks)
+    blocked_count = len(checks) - passed_count
+    banner_title = "DRAFT ONLY — Publication blocked" if blocked_count else "DRAFT ONLY — Editorial approval required"
+    banner_detail = (f"{passed_count} of {len(checks)} readiness checks passed. "
+                     f"{blocked_count} outstanding checks must be resolved before release."
+                     if blocked_count else "All readiness checks passed. Manual editorial approval is still required.")
+    st.markdown(
+      f'<div role="status" style="background:#302510;border:1px solid #806421;border-radius:12px;padding:14px 18px;">'
+      f'<div style="color:#FBBF24;font-weight:600;">{banner_title}</div>'
+      f'<div style="color:#F1F5F9;margin-top:5px;">{banner_detail}</div></div>',
+      unsafe_allow_html=True,
+    )
     st.dataframe(pd.DataFrame(checks), hide_index=True, use_container_width=True)
     st.caption("No automatic publishing or watermark removal. Editorial approval is required after all release controls are cleared.")
   st.download_button("Download Instagram draft (1080 × 1350)", png, file_name="arctic-signals-trend-draft.png", mime="image/png")
