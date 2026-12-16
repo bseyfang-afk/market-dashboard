@@ -611,12 +611,19 @@ def extract_close(frame, sym):
     return pd.Series(dtype=float)
 
 @st.cache_data(ttl=300)
-def retry_trend_history(sym):
+def retry_trend_history(sym, expected_iso):
+  start = (pd.Timestamp(expected_iso)-pd.Timedelta(days=10)).strftime("%Y-%m-%d")
+  end = (pd.Timestamp(expected_iso)+pd.Timedelta(days=1)).strftime("%Y-%m-%d")
   try:
-    return yf.download(sym,period="5y",interval="1d",group_by="ticker",auto_adjust=False,progress=False,threads=False,timeout=10)
-  except Exception:
-    return None
+    frame = yf.Ticker(sym).history(start=start,end=end,interval="1d",auto_adjust=False,raise_errors=True,timeout=10)
+    return frame, "No rows returned" if frame.empty else ""
+  except Exception as exc:
+    return None, f"{type(exc).__name__}: {str(exc)[:300]}"
 
+def session_dates(series):
+  return ", ".join(str(x.date()) for x in series.index[-10:]) or "None"
+
+retrieval_diagnostics = []
 trend_history = fetch_trend_history(tuple(sym for _,sym,_ in indices_to_track))
 quality = {}
 
@@ -630,16 +637,30 @@ for label, sym, is_vix in indices_to_track:
   expected = expected_session(label)
   close = extract_close(trend_history,sym)
   latest_raw = close.index[-1].date() if not close.empty else None
+  primary_dates = session_dates(close)
+  retry_dates = "Not requested"
+  retry_error = ""
+  method = "Five-year batch"
   if expected is not None:
     close = close[close.index.date <= expected]
     if close.empty or close.index[-1].date() != expected:
-      retry = extract_close(retry_trend_history(sym),sym)
+      frame, retry_error = retry_trend_history(sym,expected.isoformat())
+      retry = extract_close(frame,sym)
+      retry_dates = session_dates(retry)
       if not retry.empty:
         retry_latest = retry.index[-1].date()
         latest_raw = max(latest_raw,retry_latest) if latest_raw else retry_latest
         retry = retry[retry.index.date <= expected]
-        if not retry.empty and (close.empty or retry.index[-1] >= close.index[-1]):
-          close = retry
+        # Daily bars are exchange-local session labels. Remove timezone without shifting dates.
+        close.index = pd.DatetimeIndex(close.index).tz_localize(None).normalize()
+        retry.index = pd.DatetimeIndex(retry.index).tz_localize(None).normalize()
+        additions = retry[~retry.index.isin(close.index)]
+        if not additions.empty:
+          close = pd.concat([close,additions]).sort_index()
+          method = "Batch + individual missing sessions"
+      if not retry_error and (close.empty or close.index[-1].date() != expected):
+        retry_error = "Expected session not recovered"
+  retrieval_diagnostics.append({"Instrument":label,"Ticker":sym,"Expected session":str(expected),"Batch recent dates":primary_dates,"Individual recent dates":retry_dates,"Method":method,"Retry error / status":retry_error or "None"})
   if not close.empty:
     date_label = close.index[-1].strftime("%Y-%m-%d")
     price = float(close.iloc[-1])
@@ -764,6 +785,9 @@ try:
       st.image(png, use_container_width=True)
 except Exception as exc:
   st.warning(f"Instagram export unavailable: {exc}")
+with st.expander("Data Retrieval Diagnostics", expanded=False):
+  st.caption("Recent provider session dates before completed-session filtering. Individual history uses explicit start/end dates; only missing sessions are merged.")
+  st.dataframe(pd.DataFrame(retrieval_diagnostics),hide_index=True,use_container_width=True)
 with st.expander("Detailed Trend Matrix", expanded=False):
   st.dataframe(pd.DataFrame(table_rows),hide_index=True,use_container_width=True)
 st.warning("Legacy sentiment, A/D and exchange breadth panels are withheld pending data integrity corrections. They are not included in the Trend Monitor.")
