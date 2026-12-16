@@ -995,6 +995,25 @@ def historical_recovery_validation(sym, label, is_vix, expected_iso, daily):
         p = float(series.iloc[-1])
         return trend_signal(p,d,is_vix),trend_signal(p,w,is_vix)
       original, recovered = signals(hist), signals(alternative)
+      margin = 0.005 if is_vix or label.startswith("DAX") or label == "Euro Stoxx 50" else 0.0025
+      averages = (
+          float(alternative.ewm(span=21,adjust=False,min_periods=21).mean().iloc[-1]),
+          float(alternative.resample("W-FRI").last().dropna().ewm(span=21,adjust=False,min_periods=21).mean().iloc[-1]))
+      # Replay the existing operational safeguard without changing it.
+      for horizon, avg, ref_signal, candidate_signal in zip(("Daily","Weekly"),averages,original,recovered):
+        guarded = candidate_signal
+        for p in (candidate*(1-margin),candidate*(1+margin)):
+          if trend_signal(p,avg+(2/22)*(p-candidate),is_vix) != candidate_signal:
+            guarded = ("grey","Uncertain")
+            break
+        mismatch = ref_signal != candidate_signal
+        suppressed = guarded[0] == "grey"
+        row[horizon+" safety outcome"] = (
+            "Mismatch prevented" if mismatch and suppressed else
+            "Mismatch escaped" if mismatch else
+            "Correct suppressed" if suppressed else "Correct retained")
+      row["Safety margin bp"] = round(margin*10000)
+
       row.update({"Status":"Compared","Daily close":reference,"5m close":candidate,
                   "Final bar":str(grid[-1]),"Signed bp":10000*(candidate/reference-1),
                   "Abs bp":abs(10000*(candidate/reference-1)),
@@ -1029,6 +1048,29 @@ with st.expander("Historical Recovery Validation", expanded=False):
         observations.extend(detail)
     st.dataframe(pd.DataFrame(summaries),hide_index=True,use_container_width=True)
     if observations:
+      st.markdown("#### Safety Margin Effectiveness Test")
+      st.caption("Replay of current 25/50 bp safeguards. Counts compare both color and relation against same-provider daily references; grey means withheld. No operational changes.")
+      outcomes = ("Correct retained","Mismatch prevented","Correct suppressed","Mismatch escaped")
+      safety_rows = []
+      for label,sym,is_vix in indices_to_track:
+        for horizon in ("Daily","Weekly"):
+          values = [x[horizon+" safety outcome"] for x in observations
+                    if x["Ticker"] == sym and x["Status"] == "Compared" and horizon+" safety outcome" in x]
+          counts = {name:values.count(name) for name in outcomes}
+          safety_rows.append({"Ticker":sym,"Horizon":horizon,
+              "Margin bp":50 if is_vix or label.startswith("DAX") or label == "Euro Stoxx 50" else 25,
+              "Compared":len(values),**counts,
+              "Retained (%)":round(100*counts["Correct retained"]/len(values),2) if values else None})
+      safety = pd.DataFrame(safety_rows)
+      totals = safety.groupby("Horizon",sort=False)[["Compared",*outcomes]].sum().reset_index()
+      st.dataframe(totals,hide_index=True,use_container_width=True)
+      st.dataframe(safety,hide_index=True,use_container_width=True)
+      if int(totals["Mismatch escaped"].sum()) > 0:
+        st.warning("Historical mismatches escaped the current safeguard.")
+      elif int(totals["Compared"].sum()) == 0:
+        st.warning("No comparable observations; safeguard effectiveness unknown.")
+      else:
+        st.caption("No escaped mismatches in compared observations; not a guarantee of future accuracy.")
       st.caption("Session-level comparisons and exclusions")
       st.dataframe(pd.DataFrame(observations),hide_index=True,use_container_width=True)
 
