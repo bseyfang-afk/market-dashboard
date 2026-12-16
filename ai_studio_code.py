@@ -568,6 +568,19 @@ def trend_signal(price, average, is_vix):
     color = "green" if price > average else ("red" if price < average else "yellow")
   return color, relation
 
+
+def recovery_margin(label, is_vix):
+  return 0.005 if is_vix or label.startswith("DAX") or label == "Euro Stoxx 50" else 0.0025
+
+
+def guarded_recovery_signal(price, average, is_vix, margin, signal):
+  """Withhold a recovered signal if either price perturbation changes its classification."""
+  alpha = 2/22  # Final observation weight for both 21-period EMAs.
+  for p in (price*(1-margin), price*(1+margin)):
+    if trend_signal(p, average+alpha*(p-price), is_vix) != signal:
+      return "grey", "Uncertain"
+  return signal
+
 @st.cache_data(ttl=300)
 def fetch_trend_history(symbols):
   if not HAS_YFINANCE:
@@ -721,16 +734,9 @@ for label, sym, is_vix in indices_to_track:
   dc, dr = trend_signal(price, d_ma, is_vix)
   wc, wr = trend_signal(price, w_ma, is_vix)
   if status == "Recovered":
-    margin = 0.005 if is_vix or label.startswith("DAX") or label == "Euro Stoxx 50" else 0.0025
-    # Recompute the final EMA under both price perturbations (alpha=2/22).
-    def robust_signal(avg, color, relation):
-      alpha = 2/22
-      for p in (price*(1-margin),price*(1+margin)):
-        if trend_signal(p,avg+alpha*(p-price),is_vix) != (color,relation):
-          return "grey","Uncertain"
-      return color,relation
-    dc,dr = robust_signal(d_ma,dc,dr)
-    wc,wr = robust_signal(w_ma,wc,wr)
+    margin = recovery_margin(label, is_vix)
+    dc,dr = guarded_recovery_signal(price,d_ma,is_vix,margin,(dc,dr))
+    wc,wr = guarded_recovery_signal(price,w_ma,is_vix,margin,(wc,wr))
     if dc == "grey" or wc == "grey":
       quality[label] = ("Recovered / uncertain",quality[label][1],quality[label][2])
   elif status != "Current":
@@ -995,17 +1001,13 @@ def historical_recovery_validation(sym, label, is_vix, expected_iso, daily):
         p = float(series.iloc[-1])
         return trend_signal(p,d,is_vix),trend_signal(p,w,is_vix)
       original, recovered = signals(hist), signals(alternative)
-      margin = 0.005 if is_vix or label.startswith("DAX") or label == "Euro Stoxx 50" else 0.0025
+      margin = recovery_margin(label, is_vix)
       averages = (
           float(alternative.ewm(span=21,adjust=False,min_periods=21).mean().iloc[-1]),
           float(alternative.resample("W-FRI").last().dropna().ewm(span=21,adjust=False,min_periods=21).mean().iloc[-1]))
-      # Replay the existing operational safeguard without changing it.
+      # Exercise the same safeguard used by the operational monitor.
       for horizon, avg, ref_signal, candidate_signal in zip(("Daily","Weekly"),averages,original,recovered):
-        guarded = candidate_signal
-        for p in (candidate*(1-margin),candidate*(1+margin)):
-          if trend_signal(p,avg+(2/22)*(p-candidate),is_vix) != candidate_signal:
-            guarded = ("grey","Uncertain")
-            break
+        guarded = guarded_recovery_signal(candidate,avg,is_vix,margin,candidate_signal)
         mismatch = ref_signal != candidate_signal
         suppressed = guarded[0] == "grey"
         row[horizon+" safety outcome"] = (
@@ -1058,7 +1060,7 @@ with st.expander("Historical Recovery Validation", expanded=False):
                     if x["Ticker"] == sym and x["Status"] == "Compared" and horizon+" safety outcome" in x]
           counts = {name:values.count(name) for name in outcomes}
           safety_rows.append({"Ticker":sym,"Horizon":horizon,
-              "Margin bp":50 if is_vix or label.startswith("DAX") or label == "Euro Stoxx 50" else 25,
+              "Margin bp":round(recovery_margin(label,is_vix)*10000),
               "Compared":len(values),**counts,
               "Retained (%)":round(100*counts["Correct retained"]/len(values),2) if values else None})
       safety = pd.DataFrame(safety_rows)
