@@ -808,7 +808,7 @@ def instagram_png(rows):
   txt(950,420,"21W EMA",25,"#9BB9D7", "mt")
   # Rendering only: signal categories and financial calculations remain unchanged.
   from PIL import ImageFilter
-  def signal_light(x,y,c,radius=17,shape="rounded_rectangle"):
+  def signal_light(x,y,c,radius=17,shape="circle"):
     if shape == "rounded_rectangle":
       scale = 3
       size = 64*scale
@@ -837,33 +837,34 @@ def instagram_png(rows):
       tile = Image.alpha_composite(glow,face).resize((64,64),Image.Resampling.LANCZOS)
       im.paste(tile,(x-32,y-32),tile)
       return
-    # Original circular renderer retained for reversible design comparison.
     scale = 3
     size = 64*scale
-    center = size/2
+    center = size//2
     rad = radius*scale
     rgb = tuple(int(colors[c][j:j+2],16) for j in (1,3,5))
-    dark = {"red":(151,30,47),"light red":(174,85,90)}.get(c,tuple(int(v*.48) for v in rgb))
+    dark = tuple(int(v*.62) for v in rgb)
+    bounds = (center-rad,center-rad,center+rad,center+rad)
+    mask = Image.new("L",(size,size))
+    ImageDraw.Draw(mask).ellipse(bounds,fill=255)
     glow = Image.new("RGBA",(size,size))
-    ImageDraw.Draw(glow).ellipse((center-rad,center-rad,center+rad,center+rad),fill=(*rgb,100))
-    glow = glow.filter(ImageFilter.GaussianBlur(4*scale))
+    ImageDraw.Draw(glow).ellipse(bounds,fill=(*rgb,65))
+    glow = glow.filter(ImageFilter.GaussianBlur(3*scale))
     face = Image.new("RGBA",(size,size))
-    pix = face.load()
-    for py in range(size):
-      for px in range(size):
-        dx,dy = (px-center)/rad,(py-center)/rad
-        if dx*dx+dy*dy <= 1:
-          t = min(1,((dx+.35)**2+(dy+.4)**2)**.5/1.45)
-          if t < .45:
-            k = t/.45
-            shade = tuple(int((v*.65+255*.35)*(1-k)+v*k) for v in rgb)
-          else:
-            k = (t-.45)/.55
-            shade = tuple(int(v*(1-k)+b*k) for v,b in zip(rgb,dark))
-          pix[px,py] = (*shade,255)
-    face_draw = ImageDraw.Draw(face)
-    face_draw.ellipse((center-rad,center-rad,center+rad,center+rad),outline=(*rgb,210),width=scale)
-    face_draw.ellipse((center-8*scale,center-10*scale,center+1*scale,center-5*scale),fill=(255,255,255,105))
+    draw = ImageDraw.Draw(face)
+    for py in range(center-rad,center+rad+1):
+      t = (py-center+rad)/(2*rad)
+      if t < .4:
+        k = t/.4
+        shade = tuple(int((v*.72+255*.28)*(1-k)+v*k) for v in rgb)
+      else:
+        k = (t-.4)/.6
+        shade = tuple(int(v*(1-k)+b*k) for v,b in zip(rgb,dark))
+      draw.line((center-rad,py,center+rad,py),fill=(*shade,255))
+    draw.ellipse(bounds,outline=tuple(int(v*.85+255*.15) for v in rgb)+(255,),width=scale)
+    inset = 4*scale
+    draw.arc((center-rad+inset,center-rad+inset,center+rad-inset,center+rad-inset),
+             start=230,end=310,fill=tuple(int(v*.55+255*.45) for v in rgb)+(255,),width=scale)
+    face.putalpha(mask)
     tile = Image.alpha_composite(glow,face).resize((64,64),Image.Resampling.LANCZOS)
     im.paste(tile,(x-32,y-32),tile)
   for i,(label,dc,dr,wc,wr,date) in enumerate(rows):
