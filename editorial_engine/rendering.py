@@ -78,7 +78,10 @@ def _png(canvas):
 class BrandedRenderer:
     """Render with caller-supplied approved artwork, transparent logo and Inter fonts."""
 
-    def __init__(self, background, logo, regular_font, bold_font):
+    def __init__(self, background, logo, regular_font, bold_font, *, carousel_total=2):
+        if type(carousel_total) is not int or carousel_total not in (2, 3):
+            raise ValueError("invalid_editorial_carousel_total")
+        self.carousel_total = carousel_total
         with Image.open(background) as source:
             artwork = ImageOps.fit(source.convert("RGBA"), SIZE, Image.Resampling.LANCZOS)
         tint = Image.new("RGBA", SIZE, (5, 13, 28, 110))
@@ -100,7 +103,7 @@ class BrandedRenderer:
         day = request.assessment_date
         scope = f"US AND EUROPEAN EQUITIES  •  {day.day} {MONTHS[day.month-1]} {day.year}"
         draw.text((64, 231), scope, font=self.font(24), fill=MUTED, anchor="lt")
-        draw.text((1016, 231), f"0{number} / 02", font=self.font(24, True), fill=CYAN, anchor="rt")
+        draw.text((1016, 231), f"{number:02d} / {self.carousel_total:02d}", font=self.font(24, True), fill=CYAN, anchor="rt")
         draw.line((64, 274, 1016, 274), fill="#346787", width=2)
         _panel(draw, (64, 1110, 1016, 1263))
         disclaimer_font = self.font(27)
