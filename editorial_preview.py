@@ -25,6 +25,7 @@ def preview_renderer():
         environ.get("ARCTIC_EDITORIAL_LOGO", ROOT / "assets" / "AS_Logo.webp"),
         environ.get("ARCTIC_EDITORIAL_FONT_REGULAR", "DejaVuSans.ttf"),
         environ.get("ARCTIC_EDITORIAL_FONT_BOLD", "DejaVuSans-Bold.ttf"),
+        carousel_total=3,
     )
 
 
@@ -181,6 +182,7 @@ def main():
     with interpretation:
         st.subheader("Market interpretation")
         st.image(package.slide_two)
+    st.caption("Append the approved How to read this outlook image as slide 03 / 03 when assembling the carousel.")
     st.subheader("Caption")
     label = "Hypothetical caption" if context.mode is CaptionMode.HYPOTHETICAL else "Researched draft caption"
     st.text_area(label, value=package.caption, height=420, disabled=True)
